@@ -43,6 +43,7 @@ describe("the sitemap", () => {
         "/remove-text-from-pdf",
         "/black-box-redaction",
         "/remove-contact-details-from-cv",
+        "/redact-id-numbers-in-pdf",
         "/tool",
         "/security",
         "/privacy",
@@ -57,7 +58,7 @@ describe("the sitemap", () => {
     mocks.billingEnabled = false;
 
     expect(sitemap().map(({ url }) => url)).not.toContain(at("/pricing"));
-    expect(sitemap()).toHaveLength(9);
+    expect(sitemap()).toHaveLength(10);
   });
 
   /** covers: AC-10 */

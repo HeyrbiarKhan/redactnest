@@ -45,8 +45,14 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-import { lookedFor, lookedForFirst } from "@/lib/detectors";
-import { BLACK_BOX_PATH, CV_PATH, REDACT_PDF_PATH, REMOVE_TEXT_PATH } from "@/lib/routes";
+import { DETECTOR_LABELS, lookedFor, lookedForFirst } from "@/lib/detectors";
+import {
+  BLACK_BOX_PATH,
+  CV_PATH,
+  ID_NUMBERS_PATH,
+  REDACT_PDF_PATH,
+  REMOVE_TEXT_PATH,
+} from "@/lib/routes";
 import type { PageKind } from "@/telemetry/events";
 import type { CoverFigureProps, CoverPanel } from "@/ui/cover-figure";
 
@@ -77,6 +83,7 @@ export const SEARCH_PAGES = Object.freeze([
   "black-box",
   // Feature 38's guides (AC-18), after the three, in this order.
   "cv",
+  "id-numbers",
 ] as const satisfies readonly PageKind[]);
 
 export type SearchPageKind = (typeof SEARCH_PAGES)[number];
@@ -234,6 +241,10 @@ const BLACK_BOX_HEADLINE = "A black box over text isn't redaction";
 
 const CV_EYEBROW = "For recruiters";
 const CV_HEADLINE = "Take contact details off a CV before it reaches a client";
+
+const ID_NUMBERS_EYEBROW = "ID numbers";
+const ID_NUMBERS_HEADLINE =
+  "Redact a Social Security or National Insurance number in a PDF";
 
 /**
  * `/black-box-redaction`'s drawing: one made up page, the same in both
@@ -632,6 +643,82 @@ export const SEARCH_PAGE_TEXT: Readonly<Record<SearchPageKind, SearchPageText>> 
       ]),
       figure: null,
       socialAlt: socialAltFor(CV_EYEBROW, CV_HEADLINE),
+    }),
+    "id-numbers": Object.freeze({
+      path: ID_NUMBERS_PATH,
+      title: "Redact an SSN or National Insurance number in a PDF",
+      /**
+       * The head: rows M4 ("looks for", named `DETECTOR_LABELS`; spec 0005;
+       * spec 0018, AC-5) and M5 (you tick which to take out; spec 0018,
+       * AC-7). The two detectors' labels name their countries for search,
+       * while the lead shares `lookedFor`'s nouns (*Page frames: feature 38*).
+       */
+      description: `RedactNest looks for ${DETECTOR_LABELS["us-ssn"].label} and ${DETECTOR_LABELS["uk-nino"].label} in your PDF and lists each one it finds, so you can tick which to take out.`,
+      eyebrow: ID_NUMBERS_EYEBROW,
+      headline: ID_NUMBERS_HEADLINE,
+      navLabel: "ID numbers in a PDF",
+      /** The guide's own topic, claiming nothing. */
+      moreLine: "Social Security and National Insurance numbers",
+      primary: "Redact a PDF now",
+      /**
+       * Row M4: what RedactNest looks for, its page's kinds first with
+       * `lookedForFirst`, so the lead still names every detector that exists
+       * (AC-21; spec 0005; spec 0018, AC-5). None of upload, "in your
+       * browser" or removed then marked (AC-6).
+       */
+      lead: `RedactNest looks for ${lookedForFirst(["us-ssn", "uk-nino"])} in your PDF, and lists each one it finds for you to tick.`,
+      features: Object.freeze<readonly FeatureItem[]>([
+        Object.freeze({
+          icon: Laptop,
+          /** The page's one upload (AC-6). */
+          title: "Nothing to upload",
+          /** Row M1 (`NOTHING_TO_UPLOAD_BODY`), as on the CV page. */
+          body: NOTHING_TO_UPLOAD_BODY,
+          /** Ends in the link to the security page's Check it yourself (A6). */
+          checkIt: true,
+        }),
+        Object.freeze({
+          icon: Eraser,
+          /** The page's one removed then marked (AC-6). */
+          title: "Removed, then marked",
+          /** Row M2 (`REMOVED_THEN_MARKED_BODY`), as on `/remove-text-from-pdf`. */
+          body: REMOVED_THEN_MARKED_BODY,
+        }),
+        Object.freeze({
+          icon: ShieldCheck,
+          title: "Checked before you download",
+          /** Row M3 (`CHECKED_BODY`). */
+          body: CHECKED_BODY,
+        }),
+      ]),
+      answerTitle: "Before you share a payslip, tax form or HR letter",
+      answer: Object.freeze([
+        /**
+         * Row G3 (what documents often carry, never RedactNest), then row G1
+         * (PDFs in general: a box can leave the number, spec 0006, covered
+         * text), each a "can" or "often" sentence.
+         */
+        paragraph(
+          "Payslips, tax forms and HR letters often carry a Social Security or National Insurance number. A box drawn over it can leave the number in the file, where it can still be copied or found.",
+        ),
+        /**
+         * Row M5: every listed number is yours to tick or leave, so a
+         * starting tick is a suggestion (spec 0018, AC-7).
+         */
+        paragraph(
+          "You choose which listed numbers to remove, and a tick at the start is only a suggestion.",
+        ),
+        /**
+         * Row L1: words that exist only as a picture are not read, because
+         * text recognition is a step that does not exist (spec 0018, AC-5 and
+         * AC-7), so they can stay.
+         */
+        paragraph(
+          "Numbers that are only part of a picture, such as in a scan with no selectable text, are not read, so they can stay in the new file.",
+        ),
+      ]),
+      figure: null,
+      socialAlt: socialAltFor(ID_NUMBERS_EYEBROW, ID_NUMBERS_HEADLINE),
     }),
   });
 

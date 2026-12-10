@@ -19,6 +19,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as blackBox from "@/app/black-box-redaction/page";
 import * as redactPdf from "@/app/redact-pdf/page";
+import * as idNumbers from "@/app/redact-id-numbers-in-pdf/page";
 import * as cv from "@/app/remove-contact-details-from-cv/page";
 import * as removeText from "@/app/remove-text-from-pdf/page";
 import { SearchPage, searchPageMetadata } from "@/app/search-page";
@@ -85,6 +86,7 @@ const ROUTES: Readonly<Record<SearchPageKind, typeof redactPdf>> = Object.freeze
   "remove-text": removeText,
   "black-box": blackBox,
   cv,
+  "id-numbers": idNumbers,
 });
 
 /** The answer's parts as rendered: a paragraph's words, or a list's items. */
@@ -122,6 +124,7 @@ const LEAD_DETECTORS: Readonly<Partial<Record<SearchPageKind, string>>> = Object
   "redact-pdf": `looks for ${lookedFor("conjunction")} in your PDF`,
   "remove-text": `looks for ${lookedFor("conjunction")} in your PDF`,
   cv: `In a CV, RedactNest looks for ${lookedForFirst(["email", "phone"])}, and lists`,
+  "id-numbers": `RedactNest looks for ${lookedForFirst(["us-ssn", "uk-nino"])} in your PDF, and lists`,
 });
 
 /**

@@ -124,6 +124,7 @@ describe("pageKindFor", () => {
     // Feature 38 (spec 0024, AC-18).
     ["/remove-contact-details-from-cv", "cv"],
     ["/remove-contact-details-from-cv/extra", "not-found"],
+    ["/redact-id-numbers-in-pdf", "id-numbers"],
     ["/remove-text", "not-found"],
     ["/black-box", "not-found"],
     ["/nowhere", "not-found"],
