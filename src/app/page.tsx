@@ -51,9 +51,21 @@ export const metadata: Metadata = {
 const AGPL_URL = "https://www.gnu.org/licenses/agpl-3.0.html";
 
 /**
+ * The repository's own address, for the `Organization`'s `sameAs` (the search
+ * brief of 2026-12-05, A2): the footer's source link (`config.sourceUrl`, one
+ * commit's tree, spec 0009 AC-6) with its `/tree/<commit>` tail dropped, so
+ * the profile names the project rather than one build of it. Empty when the
+ * build has no source link.
+ */
+function repositoryUrl(sourceUrl: string): string {
+  return sourceUrl.replace(/\/tree\/[^/]+$/, "");
+}
+
+/**
  * The structured data for search engines: one `@graph` of the `WebSite` (spec
- * 0024, AC-11) and the `SoftwareApplication` with its offers (the marketing
- * brief of 2026-11-28, item 3), through `JSON.stringify` with every `<`
+ * 0024, AC-11), the `SoftwareApplication` with its offers (the marketing
+ * brief of 2026-11-28, item 3) and the `Organization` that publishes it (the
+ * search brief of 2026-12-05, A2), through `JSON.stringify` with every `<`
  * escaped, so no value can close the element. A data block
  * (`application/ld+json`), which the browser never runs, so the standard
  * policy needs no change; still the one script element any page adds.
@@ -67,6 +79,8 @@ const AGPL_URL = "https://www.gnu.org/licenses/agpl-3.0.html";
  */
 function homeJsonLd(): string {
   const home = `${config.siteUrl}${HOME_PATH}`;
+  const organization = `${home}#organization`;
+  const repository = repositoryUrl(config.sourceUrl);
   const free = {
     "@type": "Offer",
     name: FREE_PLAN.name,
@@ -113,6 +127,16 @@ function homeJsonLd(): string {
         description: HOME_TEXT.siteLine,
         license: AGPL_URL,
         offers: config.billingEnabled ? [free, pro] : [free],
+        publisher: { "@id": organization },
+      },
+      {
+        "@type": "Organization",
+        "@id": organization,
+        name: LEGAL.tradingName,
+        url: home,
+        logo: `${config.siteUrl}/apple-icon.png`,
+        // A build with no commit to name has no repository to point at.
+        ...(repository === "" ? {} : { sameAs: [repository] }),
       },
     ],
   }).replaceAll("<", "\\u003c");

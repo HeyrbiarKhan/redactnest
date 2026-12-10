@@ -805,6 +805,17 @@ test.describe("the head on / and the search pages", () => {
             { name: "Free", price: "0", priceCurrency: "USD", url: `${SITE}/tool` },
             { name: "Pro", price: "19", priceCurrency: "USD", url: `${SITE}/pricing` },
           ],
+          publisher: { "@id": `${SITE}/#organization` },
+        },
+        // The search brief of 2026-12-05, A2: the repository is the source
+        // link with its commit dropped.
+        {
+          "@type": "Organization",
+          "@id": `${SITE}/#organization`,
+          name: "RedactNest",
+          url: `${SITE}/`,
+          logo: `${SITE}/apple-icon.png`,
+          sameAs: [SOURCE_URL.replace(/\/tree\/[0-9a-f]{40}$/, "")],
         },
       ],
     });
