@@ -62,6 +62,8 @@ for (const path of [
   "/redact-pdf",
   "/remove-text-from-pdf",
   "/black-box-redaction",
+  "/remove-contact-details-from-cv",
+  "/redact-id-numbers-in-pdf",
 ]) {
   test(`exactly one policy header is sent on ${path}`, async ({ request }) => {
     const response = await request.get(path);
@@ -93,7 +95,13 @@ test("other routes get the standard regime", async ({ request }) => {
 });
 
 /** Spec 0024, AC-1: a search page runs under the standard policy, unchanged. */
-for (const path of ["/redact-pdf", "/remove-text-from-pdf", "/black-box-redaction"]) {
+for (const path of [
+  "/redact-pdf",
+  "/remove-text-from-pdf",
+  "/black-box-redaction",
+  "/remove-contact-details-from-cv",
+  "/redact-id-numbers-in-pdf",
+]) {
   test(`${path} gets the standard regime, the same policy as /`, async ({ request }) => {
     const home = (await request.get("/")).headers()["content-security-policy"];
     const search = (await request.get(path)).headers()["content-security-policy"];

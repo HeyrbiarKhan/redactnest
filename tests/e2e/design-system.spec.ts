@@ -2583,6 +2583,8 @@ test.describe("320 pixels with 200% text (spec 0024, AC-14)", () => {
     "/redact-pdf",
     "/remove-text-from-pdf",
     "/black-box-redaction",
+    "/remove-contact-details-from-cv",
+    "/redact-id-numbers-in-pdf",
     "/pricing",
     "/privacy",
     "/terms",
@@ -2815,6 +2817,8 @@ test.describe("every page (spec 0013, AC-26; spec 0024, AC-13; spec 0026, AC-16)
     "/redact-pdf",
     "/remove-text-from-pdf",
     "/black-box-redaction",
+    "/remove-contact-details-from-cv",
+    "/redact-id-numbers-in-pdf",
     "/pricing",
     "/privacy",
     "/terms",
@@ -2982,6 +2986,8 @@ test.describe("every control on every page (spec 0026, AC-16)", () => {
     "/redact-pdf",
     "/remove-text-from-pdf",
     "/black-box-redaction",
+    "/remove-contact-details-from-cv",
+    "/redact-id-numbers-in-pdf",
   ] as const;
 
   /**
@@ -3150,6 +3156,8 @@ test.describe("the search pages' focus rings (spec 0024, AC-13)", () => {
     "/redact-pdf": "Redact a PDF now",
     "/remove-text-from-pdf": "Remove text from a PDF",
     "/black-box-redaction": "Redact a PDF properly",
+    "/remove-contact-details-from-cv": "Redact a CV now",
+    "/redact-id-numbers-in-pdf": "Redact a PDF now",
   } as const;
 
   for (const [path, primary] of Object.entries(PRIMARY)) {

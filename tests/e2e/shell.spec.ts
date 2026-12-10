@@ -625,6 +625,8 @@ test.describe("the footer", () => {
     "/redact-pdf",
     "/remove-text-from-pdf",
     "/black-box-redaction",
+    "/remove-contact-details-from-cv",
+    "/redact-id-numbers-in-pdf",
   ]) {
     test(`shows the brand line and its three groups on ${path}`, async ({ page }) => {
       await page.goto(path);
@@ -651,12 +653,20 @@ test.describe("the footer", () => {
         "Redacting a PDF",
         "Removing text from a PDF",
         "Black box redaction",
+        "Contact details on a CV",
+        "ID numbers in a PDF",
       ]);
       expect(
         await guides
           .getByRole("link")
           .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
-      ).toEqual(["/redact-pdf", "/remove-text-from-pdf", "/black-box-redaction"]);
+      ).toEqual([
+        "/redact-pdf",
+        "/remove-text-from-pdf",
+        "/black-box-redaction",
+        "/remove-contact-details-from-cv",
+        "/redact-id-numbers-in-pdf",
+      ]);
       for (const link of await guides.getByRole("link").all()) {
         expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(24);
       }
@@ -772,6 +782,22 @@ test.describe("the head on / and the search pages", () => {
         "A box drawn over text can leave the words in the PDF, where copy and paste or search can still reach them. How to check a file, and what real redaction does.",
       alt: "RedactNest. Black box redaction. A black box over text isn't redaction.",
       primary: "Redact a PDF properly",
+    },
+    {
+      path: "/remove-contact-details-from-cv",
+      title: "Remove contact details from a CV or resume PDF",
+      description:
+        "Take email addresses and phone numbers off a CV or resume before it goes to a client. RedactNest looks for them and lists each one it finds for you to tick.",
+      alt: "RedactNest. For recruiters. Take contact details off a CV before it reaches a client.",
+      primary: "Redact a CV now",
+    },
+    {
+      path: "/redact-id-numbers-in-pdf",
+      title: "Redact an SSN or National Insurance number in a PDF",
+      description:
+        "RedactNest looks for US Social Security numbers and UK National Insurance numbers in your PDF and lists each one it finds, so you can tick which to take out.",
+      alt: "RedactNest. ID numbers. Redact a Social Security or National Insurance number in a PDF.",
+      primary: "Redact a PDF now",
     },
   ] as const;
 
@@ -966,6 +992,8 @@ test.describe("the sitemap and the robots file", () => {
         "/redact-pdf",
         "/remove-text-from-pdf",
         "/black-box-redaction",
+        "/remove-contact-details-from-cv",
+        "/redact-id-numbers-in-pdf",
         "/tool",
         "/security",
         "/privacy",
