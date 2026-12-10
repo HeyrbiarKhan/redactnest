@@ -48,7 +48,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 35 | Read the first month of counts | Release 6 | planned |
 | 36 | Marketing fixes | Release 5 | done |
 | 37 | Search quick wins | Release 5 | done |
-| 38 | Three new search pages | Release 5 | planned |
+| 38 | Three new search pages | Release 5 | in-progress |
 
 ## Foundations
 
@@ -571,12 +571,19 @@ brief [seo-brief-2026-12-05](../briefs/seo-brief-2026-12-05.md), Part A · no sp
 
 Merged 2026-12-10 (PR #42, 6acd77a, tag `prod-2026-12-10-6acd77a`), with the live check passed, which closes this row. The first IndexNow ping took 9 addresses (HTTP 202), so A4 works on production and Bing no longer needs a hand submission; indexing of `/black-box-redaction` (A1's new title) was requested in Search Console the same day.
 
-### 38. Three new search pages · needs a decision
+### 38. Three new search pages · in-progress
 Part B of the same brief: three guides on the search page template, `/remove-contact-details-from-cv`, `/redact-id-numbers-in-pdf` and `/redact-pdf-without-acrobat`, for long tail searches the current three do not answer. The words are drafted in the brief, but some lines claim what spec 0024's register does not yet allow, so it goes through `/architect` as an amendment to spec 0024 first.
 **Done when:** spec 0024 is amended with register rows L2 (coverage: no names or postal addresses), L3 (no way to pick a picture) and G2 (a sourced, dated fact about another product), AC-8 allows one plan sentence on the CV page, the row for the CV page's agency line is decided, and the page frames are set; then the three pages are live and in `/sitemap.xml`, `/llms.txt`, the footer's Guides group and More guides, each with its social card, page kind and path; and the Adobe re-check is on the scope as a dated row (see Deferred).
 **Also owed here:** the same rules as feature 37 for every line, and anything about Pro shows only with billing on. Detector names, caps and the price come from code. The footer layout tests (spec 0024, AC-9 and AC-17) cover a Guides group of six.
 brief [seo-brief-2026-12-05](../briefs/seo-brief-2026-12-05.md), Part B · amends spec [0024](../specs/0024-search-pages/index.md)
-- [ ] Design it (spec): `/architect three new search pages`, as an amendment to spec 0024
+- [x] Design it (spec): `/architect three new search pages`, as an amendment to spec 0024 (2026-12-10: register rows L2, L3, G2, G3 and P1, AC-8's plan and price lines, AC-18 to AC-22, tasks 18 to 25)
+- [ ] Build it: `/develop three new search pages`
+  - [ ] Shared pieces: `lookedForFirst`, the terms slot's own line, shared trio bodies, the `DETECTOR_KINDS` pin and the Adobe safe plan check · AC-8, AC-19, AC-21, AC-22
+  - [ ] The CV page whole, through every suite, its card and the footer of six · AC-1 to AC-10, AC-12 to AC-14, AC-16 to AC-19, AC-22
+  - [ ] `/redact-id-numbers-in-pdf` and `/redact-pdf-without-acrobat` join, with the dated G2 sentence and P1 · AC-1 to AC-20
+  - [ ] Lighthouse, your read on the Preview, and the merge day Adobe read · AC-5, AC-6, AC-15, AC-19, AC-20
+- [ ] Verify it: `/check verify three new search pages`
+- [ ] Test it: `/test three new search pages`
 
 ### 23. Legal review · needs a decision · Alpha · from spec 0011
 The lawyer questions launch left open, asked once RedactNest has 100+ users, on a tech lawyer's advice (2026-10-03). PECA section 32, Pakistani law and courts, and a full review of both pages (spec 0011 steps 3 and 4), plus two from spec 0012: does Polar's own use of billing details as merchant of record (fraud, security, tax records) make it a controller for that part, and does every cookie claim C6 calls strictly necessary meet that exemption, given Clerk's `__refresh_<suffix>` stays after sign out on production. It sits before feature 17 because the Polar answer can change what the DPA says.
