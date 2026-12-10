@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { TOOL_PATH } from "@/lib/routes";
+
 import { ToolClient } from "./tool-client";
 
 /**
@@ -23,6 +25,9 @@ export const metadata: Metadata = {
   title: "Redact a PDF",
   description:
     "Remove sensitive text from a PDF in your own browser. The file never leaves your machine.",
+  // A self canonical on the layout's `metadataBase` (the search brief of
+  // 2026-12-05, A5), as `/` and the search pages have.
+  alternates: { canonical: TOOL_PATH },
 };
 
 export default function ToolPage() {

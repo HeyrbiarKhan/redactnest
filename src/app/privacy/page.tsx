@@ -9,6 +9,7 @@ import {
 import { LEGAL } from "@/lib/legal";
 import { PRIVACY_CHANGES } from "@/lib/policy-changes";
 import { PRIVACY_SECTIONS } from "@/lib/policy-sections";
+import { PRIVACY_PATH } from "@/lib/routes";
 
 import { ChangeList, ContactLink, LegalPage, SectionHeading } from "../legal-page";
 
@@ -42,6 +43,9 @@ export const metadata: Metadata = {
   title: LEGAL.privacyLabel,
   description:
     "What happens to your data on RedactNest: your document is processed only in your browser and never uploaded, nothing tracks you across sites, and only the sign in and account pages set cookies.",
+  // A self canonical on the layout's `metadataBase` (the search brief of
+  // 2026-12-05, A5), as `/` and the search pages have.
+  alternates: { canonical: PRIVACY_PATH },
 };
 
 export default function PrivacyPage() {

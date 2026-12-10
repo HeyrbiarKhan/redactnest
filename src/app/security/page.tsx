@@ -8,7 +8,7 @@ import {
   sectionId,
   TERMS_SECTIONS,
 } from "@/lib/policy-sections";
-import { HOME_PATH, PRIVACY_PATH, TERMS_PATH } from "@/lib/routes";
+import { HOME_PATH, PRIVACY_PATH, SECURITY_PATH, TERMS_PATH } from "@/lib/routes";
 import { CoverFigure, type CoverPanel } from "@/ui/cover-figure";
 
 import { NAV_TEXT } from "../site-nav";
@@ -89,6 +89,9 @@ export const metadata: Metadata = {
   title: NAV_TEXT.security,
   description:
     "How RedactNest works: your PDF is processed in your browser and never uploaded, the text you tick is taken out of the page’s drawing instructions before any box is drawn, every new file is checked before you get it, and the limits are stated plainly.",
+  // A self canonical on the layout's `metadataBase` (the search brief of
+  // 2026-12-05, A5), as `/` and the search pages have.
+  alternates: { canonical: SECURITY_PATH },
 };
 
 export default function SecurityPage() {

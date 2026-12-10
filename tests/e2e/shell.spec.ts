@@ -821,6 +821,35 @@ test.describe("the head on / and the search pages", () => {
     });
   });
 
+  /**
+   * The search brief of 2026-12-05, A2: the Organization's logo is served
+   * from our own origin as a picture.
+   */
+  test("the Organization's logo loads", async ({ page }) => {
+    const logo = await page.request.get("/apple-icon.png");
+    expect(logo.status()).toBe(200);
+    expect(logo.headers()["content-type"]).toContain("image/png");
+  });
+
+  /**
+   * The search brief of 2026-12-05, A5: every page in the sitemap names
+   * itself as canonical, so the sitemap and the canonicals agree on one form
+   * of every address. Compared as URLs, because Next.js writes the root with
+   * no trailing slash, which is the same address.
+   */
+  test("every sitemap address is its own page's canonical", async ({ page }) => {
+    const sitemap = await (await page.request.get("/sitemap.xml")).text();
+    const addresses = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+      (match) => match[1] ?? "",
+    );
+    expect(addresses.length).toBeGreaterThan(0);
+    for (const address of addresses) {
+      await page.goto(new URL(address).pathname);
+      const canonical = await page.locator('link[rel="canonical"]').getAttribute("href");
+      expect(new URL(canonical ?? "").href, address).toBe(address);
+    }
+  });
+
   for (const head of SEARCH_HEADS) {
     test(`${head.path} carries its own head and card`, async ({ page }) => {
       const response = await page.goto(head.path);
