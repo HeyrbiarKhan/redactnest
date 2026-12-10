@@ -578,9 +578,9 @@ Part B of the same brief: three guides on the search page template, `/remove-con
 brief [seo-brief-2026-12-05](../briefs/seo-brief-2026-12-05.md), Part B · amends spec [0024](../specs/0024-search-pages/index.md)
 - [x] Design it (spec): `/architect three new search pages`, as an amendment to spec 0024 (2026-12-10: register rows L2, L3, G2, G3 and P1, AC-8's plan and price lines, AC-18 to AC-22, tasks 18 to 25)
 - [ ] Build it: `/develop three new search pages`
-  - [ ] Shared pieces: `lookedForFirst`, the terms slot's own line, shared trio bodies, the `DETECTOR_KINDS` pin and the Adobe safe plan check · AC-8, AC-19, AC-21, AC-22
-  - [ ] The CV page whole, through every suite, its card and the footer of six · AC-1 to AC-10, AC-12 to AC-14, AC-16 to AC-19, AC-22
-  - [ ] `/redact-id-numbers-in-pdf` and `/redact-pdf-without-acrobat` join, with the dated G2 sentence and P1 · AC-1 to AC-20
+  - [x] Shared pieces: `lookedForFirst`, the terms slot's own line, shared trio bodies, the `DETECTOR_KINDS` pin and the Adobe safe plan check · AC-8, AC-19, AC-21, AC-22
+  - [x] The CV page whole, through every suite, its card and the footer of six · AC-1 to AC-10, AC-12 to AC-14, AC-16 to AC-19, AC-22 (built 2026-12-10; the footer holds five until `/redact-pdf-without-acrobat` joins)
+  - [ ] `/redact-id-numbers-in-pdf` and `/redact-pdf-without-acrobat` join, with the dated G2 sentence and P1 · AC-1 to AC-20 (2026-12-10: `/redact-id-numbers-in-pdf` built through every suite; `/redact-pdf-without-acrobat` waits on `/architect`, since G2's bare "Pro" fails AC-8's plan check)
   - [ ] Lighthouse, your read on the Preview, and the merge day Adobe read · AC-5, AC-6, AC-15, AC-19, AC-20
 - [ ] Verify it: `/check verify three new search pages`
 - [ ] Test it: `/test three new search pages`
