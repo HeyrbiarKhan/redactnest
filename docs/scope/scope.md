@@ -566,7 +566,7 @@ Part A of the search brief, checked against `main` at 6693be7 and approved by yo
 **Done when:** items A1 to A8 are live: `/black-box-redaction`'s new title (A1); an `Organization` node in `/`'s one JSON-LD `@graph`, named as the `SoftwareApplication`'s publisher, with no rating, review or count (A2); the README's new opening, with `README.md` added to both lists of the banned phrase test (A3); an IndexNow key file and a ping after each production deploy in the Tag deploy workflow that never fails it (A4); self canonicals on `/pricing`, `/security`, `/privacy`, `/terms` and `/tool`, with the home canonical, the sitemap and internal links agreeing on one root form (A5); a "Check it yourself" link to `/security`'s check it section at the end of each guide's M1 card (A6); a support address constant beside `privacy@`, used by one line on `/pricing` and a "Contact support" footer link, with the footer keeping one paragraph (A7); and `X-Content-Type-Options` and `Permissions-Policy` as their own rules on every path (A8).
 **Also owed here:** every new line holds under spec 0018's AC-5 and spec 0024's claim register, and passes both lists in `tests/support/claim-phrases.ts`, the search pages' tests and, on `/`, the home page's tests. A line a test catches goes back to you for a rewording; no list is loosened. Spec 0024 gets as built lines for AC-11 (A2) and AC-3 or AC-5 (A6). You send one test email to the support address before merge (A7).
 brief [seo-brief-2026-12-05](../briefs/seo-brief-2026-12-05.md), Part A · no spec
-- [ ] Build it: `/develop search quick wins`
+- [x] Build it: `/develop search quick wins`
 - [ ] Verify it: `/check verify search quick wins`, walking the changed lines only
 
 ### 38. Three new search pages · needs a decision
