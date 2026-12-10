@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { LEGAL } from "@/lib/legal";
 import { TERMS_CHANGES } from "@/lib/policy-changes";
 import { TERMS_SECTIONS } from "@/lib/policy-sections";
+import { TERMS_PATH } from "@/lib/routes";
 
 import { ChangeList, ContactLink, LegalPage, SectionHeading } from "../legal-page";
 
@@ -30,6 +31,9 @@ export const metadata: Metadata = {
   title: LEGAL.termsLabel,
   description:
     "The terms for using RedactNest to remove text from PDFs in your browser and for Pro subscriptions, including checking the cleaned file before you share it.",
+  // A self canonical on the layout's `metadataBase` (the search brief of
+  // 2026-12-05, A5), as `/` and the search pages have.
+  alternates: { canonical: TERMS_PATH },
 };
 
 export default function TermsPage() {

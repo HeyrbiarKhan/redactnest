@@ -236,6 +236,38 @@ test.describe("the referrer policy", () => {
 });
 
 /**
+ * The search brief of 2026-12-05, A8. Every page and file carries exactly one
+ * of each, and a page still exactly one policy header. The values are written
+ * out here rather than imported, as the referrer policy's are.
+ */
+test.describe("the content type and permissions headers", () => {
+  const EXPECTED = {
+    "x-content-type-options": ["nosniff"],
+    "permissions-policy": ["camera=(), microphone=(), geolocation=()"],
+  } as const;
+
+  for (const path of [
+    "/",
+    "/tool",
+    "/pricing",
+    "/security",
+    "/redact-pdf",
+    "/engine/VERSION",
+  ]) {
+    test(`${path} carries exactly one of each`, async ({ request }) => {
+      const response = await request.get(path);
+      expect(response.status()).toBe(200);
+      for (const [name, value] of Object.entries(EXPECTED)) {
+        expect(await valuesOf(response, name), name).toEqual(value);
+      }
+      if (path !== "/engine/VERSION") {
+        expect(await valuesOf(response, "content-security-policy")).toHaveLength(1);
+      }
+    });
+  }
+});
+
+/**
  * Spec 0012, AC-26. After a payment Polar adds its portal token to the
  * welcome address. The proxy answers with a 307 to the same address without
  * it, before Clerk runs, so Clerk's handshake never carries the token.

@@ -82,6 +82,7 @@ describe("NAV_TEXT", () => {
       openTool: "Open the tool",
       redactPdf: "Redact a PDF",
       security: "Security",
+      support: "Contact support",
       menu: "Menu",
       yourAccount: "Your account",
       account: "Account",
@@ -266,14 +267,18 @@ describe("with billing off on this build (AC-5; spec 0012, AC-23)", () => {
 });
 
 describe("the footer's Product group (AC-8)", () => {
-  /** And spec 0018, AC-2: Security between the two. */
-  it("is a nav labelled Product, holding Redact a PDF, Security and Pricing", () => {
+  /**
+   * And spec 0018, AC-2: Security between the two; the search brief of
+   * 2026-12-05, A7: Contact support last, a `mailto:` to the support address.
+   */
+  it("is a nav labelled Product, holding Redact a PDF, Security, Pricing and Contact support", () => {
     render(<ProductNav />);
 
     expect(linksIn(screen.getByRole("navigation", { name: "Product" }))).toEqual([
       ["Redact a PDF", TOOL_PATH],
       ["Security", SECURITY_PATH],
       ["Pricing", PRICING_PATH],
+      ["Contact support", "mailto:support@redactnest.com"],
     ]);
   });
 
@@ -292,6 +297,7 @@ describe("the footer's Product group (AC-8)", () => {
     expect(linksIn(screen.getByRole("navigation", { name: "Product" }))).toEqual([
       ["Redact a PDF", TOOL_PATH],
       ["Security", SECURITY_PATH],
+      ["Contact support", "mailto:support@redactnest.com"],
     ]);
   });
 

@@ -29,7 +29,9 @@ import { FOOTER_LINK_CLASS } from "./footer-link";
  * `security` is the header's and the footer's link to the security page,
  * named by its title (spec 0018, AC-2). `howItWorks` is the header's link to
  * the home page's section of that name, and `signIn` the header's way to sign
- * in, a plain link (spec 0026, AC-5).
+ * in, a plain link (spec 0026, AC-5). `support` is the footer's Product
+ * link to the support address, a `mailto:` (the search brief of 2026-12-05,
+ * A7).
  *
  * Signed in (spec 0026, child 0001): `openTool` takes Try it free's place
  * (AC-24), `yourAccount` names the avatar, the menu's trigger (AC-22), and
@@ -44,6 +46,7 @@ export const NAV_TEXT = Object.freeze({
   openTool: "Open the tool",
   redactPdf: "Redact a PDF",
   security: "Security",
+  support: "Contact support",
   menu: "Menu",
   yourAccount: "Your account",
   account: "Account",
@@ -270,8 +273,11 @@ export function PageHeader({
 }
 
 /**
- * The footer's Product group: Redact a PDF, Security and, with billing on,
- * Pricing. Spec 0013, AC-8, with the security page spec 0018 adds (AC-2).
+ * The footer's Product group: Redact a PDF, Security, with billing on
+ * Pricing, and Contact support. Spec 0013, AC-8, with the security page spec
+ * 0018 adds (AC-2) and the support link the search brief of 2026-12-05 adds
+ * (A7), a `mailto:` in a list item, so the footer's one paragraph is still
+ * the licence notice (spec 0024, AC-9).
  * Plain links in the same tab, underlined like every footer link, so the way
  * into `/tool` is a real page load (INV-4), and on `/tool` following one is a
  * real page load too, so spec 0007's leave warning still guards ticked work.
@@ -296,6 +302,11 @@ export function ProductNav() {
           </a>
         </li>
       )}
+      <li>
+        <a href={`mailto:${LEGAL.supportEmail}`} className={FOOTER_LINK_CLASS}>
+          {NAV_TEXT.support}
+        </a>
+      </li>
     </LinkGroup>
   );
 }

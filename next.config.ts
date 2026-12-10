@@ -3,7 +3,12 @@ import type { NextConfig } from "next";
 // Relative paths, never the `@/` alias, which this file cannot resolve. Both
 // modules, and the error module they share, import only each other and read
 // no environment variable (spec 0011, INV-8).
-import { buildPolicies, REFERRER_POLICY } from "./src/config/csp";
+import {
+  buildPolicies,
+  CONTENT_TYPE_OPTIONS,
+  PERMISSIONS_POLICY,
+  REFERRER_POLICY,
+} from "./src/config/csp";
 import { OUTSIDE_SERVICES } from "./src/config/privacy";
 
 /**
@@ -56,6 +61,16 @@ const nextConfig: NextConfig = {
         // doubles the policy above, and no other rule sets it.
         source: "/:path*",
         headers: [{ key: "Referrer-Policy", value: REFERRER_POLICY }],
+      },
+      {
+        // Every path (the search brief of 2026-12-05, A8). Each header has a
+        // rule of its own, like the one above, and no other rule sets it.
+        source: "/:path*",
+        headers: [{ key: "X-Content-Type-Options", value: CONTENT_TYPE_OPTIONS }],
+      },
+      {
+        source: "/:path*",
+        headers: [{ key: "Permissions-Policy", value: PERMISSIONS_POLICY }],
       },
     ];
   },

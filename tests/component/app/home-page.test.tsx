@@ -35,10 +35,11 @@ import { expectNoAxeViolations } from "../../setup/component";
 const mocks = vi.hoisted(() => ({
   billingEnabled: true,
   caps: null as { readonly free: number; readonly paid: number } | null,
+  sourceUrl: null as string | null,
 }));
 
 // Every other value is the real config; whether billing is on is the test's,
-// and so are the caps when a test sets them.
+// and so are the caps and the source link when a test sets them.
 vi.mock("@/config", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/config")>();
   return {
@@ -54,6 +55,9 @@ vi.mock("@/config", async (importOriginal) => {
       get maxPages() {
         return mocks.caps?.paid ?? actual.config.maxPages;
       },
+      get sourceUrl() {
+        return mocks.sourceUrl ?? actual.config.sourceUrl;
+      },
     },
   };
 });
@@ -67,6 +71,7 @@ vi.mock("next/link", () => ({
 afterEach(() => {
   mocks.billingEnabled = true;
   mocks.caps = null;
+  mocks.sourceUrl = null;
 });
 
 function main() {
@@ -675,12 +680,14 @@ describe("the home page's metadata (AC-13; spec 0024, AC-11)", () => {
   });
 
   /**
-   * Spec 0024, AC-11, as the marketing brief of 2026-11-28 (item 3) widens
-   * it: one data block, a `@graph` of the `WebSite` and the
-   * `SoftwareApplication`, every cap from `config` and Pro's price from
-   * `PRO_PLAN`'s amount and currency.
+   * Spec 0024, AC-11, as the marketing brief of 2026-11-28 (item 3) and the
+   * search brief of 2026-12-05 (A2) widen it: one data block, a `@graph` of
+   * the `WebSite`, the `SoftwareApplication` and its publisher, the
+   * `Organization`, every cap from `config`, Pro's price from `PRO_PLAN`'s
+   * amount and currency, and the repository from the footer's source link.
    */
   it("carries one @graph block the browser never runs, with both offers", () => {
+    mocks.sourceUrl = `https://github.com/owner/repo/tree/${"a".repeat(40)}`;
     const { container } = render(<HomePage />);
 
     const scripts = container.querySelectorAll("script");
@@ -725,10 +732,31 @@ describe("the home page's metadata (AC-13; spec 0024, AC-11)", () => {
               },
             },
           ],
+          publisher: { "@id": `${home}#organization` },
+        },
+        {
+          "@type": "Organization",
+          "@id": `${home}#organization`,
+          name: "RedactNest",
+          url: home,
+          logo: `${config.siteUrl}/apple-icon.png`,
+          sameAs: ["https://github.com/owner/repo"],
         },
       ],
     });
     expect(scripts[0].textContent).not.toContain("<");
+  });
+
+  /** A build with no source link (spec 0009, AC-3) names no repository. */
+  it("leaves sameAs out when the build has no source link", () => {
+    mocks.sourceUrl = "";
+    const { container } = render(<HomePage />);
+
+    const data = JSON.parse(container.querySelector("script")?.textContent ?? "") as {
+      "@graph": [unknown, unknown, Record<string, unknown>];
+    };
+    expect(data["@graph"][2]["@type"]).toBe("Organization");
+    expect(data["@graph"][2]).not.toHaveProperty("sameAs");
   });
 
   it("takes each offer's caps from config", () => {

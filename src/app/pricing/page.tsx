@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { config } from "@/config";
 import { LEGAL } from "@/lib/legal";
 import { PRO_PLAN, pricingQuestions } from "@/lib/plans";
-import { TERMS_PATH } from "@/lib/routes";
+import { PRICING_PATH, TERMS_PATH } from "@/lib/routes";
 import { PageContainer } from "@/ui/page-container";
 
 import { PricingCards } from "../pricing-cards";
@@ -14,6 +14,9 @@ import { PageHeader } from "../site-nav";
 export const metadata: Metadata = {
   title: "Pricing",
   description: `RedactNest Pro is ${PRO_PLAN.priceLine} and handles up to ${config.maxPages} pages a document. The free plan handles up to ${config.freePageCap}.`,
+  // A self canonical on the layout's `metadataBase` (the search brief of
+  // 2026-12-05, A5), as `/` and the search pages have.
+  alternates: { canonical: PRICING_PATH },
 };
 
 /**
@@ -85,6 +88,23 @@ export default function PricingPage() {
                 }),
               )}
             />
+            {/*
+              The support address under the questions (the search brief of
+              2026-12-05, A7), its words and address from `LEGAL`, drawn as
+              the refund answer's link is. The address may wrap, so it never
+              pushes a 320 pixel window with 200% text sideways (spec 0024,
+              AC-14).
+            */}
+            <p className="text-copy wrap-break-word text-ink-muted">
+              {LEGAL.supportLine.before}
+              <a
+                href={`mailto:${LEGAL.supportEmail}`}
+                className="underline underline-offset-4"
+              >
+                {LEGAL.supportEmail}
+              </a>
+              {LEGAL.supportLine.after}
+            </p>
           </section>
         </PageContainer>
       </main>

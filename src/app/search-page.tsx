@@ -31,6 +31,13 @@ import { FOOTER_LINK_CLASS } from "./footer-link";
 import { PageHeader } from "./site-nav";
 
 /**
+ * Where the row M1 card's link lands, and its words: the security page's
+ * Check it yourself section, by its key (the search brief of 2026-12-05, A6).
+ */
+const CHECK_IT = "checkIt" satisfies keyof typeof SECURITY_SECTIONS;
+const CHECK_IT_HREF = `${SECURITY_PATH}#${sectionId(CHECK_IT)}`;
+
+/**
  * Where every answer section's last link lands: the security page's detection
  * limits, by the section's key, so a reworded heading keeps the link (spec
  * 0024, AC-7; spec 0018, AC-5).
@@ -186,7 +193,7 @@ export function SearchPage({ kind }: { readonly kind: SearchPageKind }) {
               data-testid="search-cards"
               className="grid grid-cols-1 overflow-hidden rounded-panel border border-border bg-surface wrap-break-word md:grid-cols-3"
             >
-              {text.features.map(({ icon, title, body }) => (
+              {text.features.map(({ icon, title, body, checkIt }) => (
                 <li
                   key={title}
                   className="flex flex-col gap-3.5 border-muted p-6 not-last:border-b even:bg-subtle sm:p-8 md:not-last:border-r md:not-last:border-b-0"
@@ -194,6 +201,19 @@ export function SearchPage({ kind }: { readonly kind: SearchPageKind }) {
                   <IconCircle icon={icon} tone="solid" shape="square" size="sm" />
                   <h2 className="text-subhead text-ink">{title}</h2>
                   <p className="text-copy leading-[1.6] text-ink-muted">{body}</p>
+                  {/*
+                    A6: a plain link at the card's end, at least 24 pixels
+                    tall as a target (WCAG 2.2, 2.5.8), underlined in the
+                    line's own colour.
+                  */}
+                  {checkIt ? (
+                    <a
+                      href={CHECK_IT_HREF}
+                      className="inline-flex min-h-6 items-center self-start text-copy font-medium text-ink underline decoration-1 underline-offset-4"
+                    >
+                      {SECURITY_SECTIONS[CHECK_IT]}
+                    </a>
+                  ) : null}
                 </li>
               ))}
             </ul>
