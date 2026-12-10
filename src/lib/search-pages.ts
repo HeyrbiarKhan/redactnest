@@ -47,6 +47,11 @@ export interface FeatureItem {
   readonly icon: LucideIcon;
   readonly title: string;
   readonly body: string;
+  /**
+   * The row M1 card only: it ends in a link to the security page's Check it
+   * yourself section (the search brief of 2026-12-05, A6).
+   */
+  readonly checkIt?: true;
 }
 
 /**
@@ -235,6 +240,12 @@ export const SEARCH_PAGE_TEXT: Readonly<Record<SearchPageKind, SearchPageText>> 
            * privacy claim C1). No upload word: the headline carries it.
            */
           body: "RedactNest opens and changes your PDF on your own device, inside this tab.",
+          /**
+           * Ends in the link to the security page's way to check it yourself
+           * (the search brief of 2026-12-05, A6): the proof sits inside the
+           * M1 card, so no new sentence repeats the upload idea (AC-6).
+           */
+          checkIt: true,
         }),
         Object.freeze({
           icon: ListChecks,
@@ -336,6 +347,12 @@ export const SEARCH_PAGE_TEXT: Readonly<Record<SearchPageKind, SearchPageText>> 
            * `connect-src 'self'`). No upload word: the title carries it.
            */
           body: "Your PDF is opened and changed on your own device, and no copy of it is sent to us or anyone else.",
+          /**
+           * Ends in the link to the security page's way to check it yourself
+           * (the search brief of 2026-12-05, A6): the proof sits inside the
+           * M1 card, so no new sentence repeats the upload idea (AC-6).
+           */
+          checkIt: true,
         }),
         Object.freeze({
           icon: ShieldCheck,
@@ -432,6 +449,12 @@ export const SEARCH_PAGE_TEXT: Readonly<Record<SearchPageKind, SearchPageText>> 
            * `connect-src 'self'`). No upload word: the title carries it.
            */
           body: "RedactNest opens and changes your PDF on your own device, and no copy of it is sent to us or anyone else.",
+          /**
+           * Ends in the link to the security page's way to check it yourself
+           * (the search brief of 2026-12-05, A6): the proof sits inside the
+           * M1 card, so no new sentence repeats the upload idea (AC-6).
+           */
+          checkIt: true,
         }),
       ]),
       answerTitle: "How to check a redacted PDF",
