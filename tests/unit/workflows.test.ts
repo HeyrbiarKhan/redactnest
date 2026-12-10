@@ -138,3 +138,26 @@ describe("finding the run blocks", () => {
     expect(runLines(SAMPLE).some((line) => line.includes("${{"))).toBe(false);
   });
 });
+
+/**
+ * The IndexNow ping after each production deploy (search brief of 2026-12-05,
+ * A4). IndexNow takes a ping only when the site serves the key at
+ * `/<key>.txt`, so the workflow's key and the key file in `public` must agree.
+ */
+describe("the IndexNow ping", () => {
+  const text = workflow("tag-deploy.yml");
+  const key = /^\s*INDEXNOW_KEY:\s*([0-9a-f]+)\s*$/m.exec(text)?.[1];
+
+  it("names a key of 32 lowercase hex characters", () => {
+    expect(key).toMatch(/^[0-9a-f]{32}$/);
+  });
+
+  it("has a key file in public holding exactly that key", () => {
+    expect(readFileSync(join("public", `${key}.txt`), "utf8")).toBe(key);
+  });
+
+  it("never fails the workflow", () => {
+    const step = text.slice(text.indexOf("- name: Ping IndexNow"));
+    expect(step).toMatch(/^\s*continue-on-error: true$/m);
+  });
+});

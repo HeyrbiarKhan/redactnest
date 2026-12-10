@@ -133,3 +133,56 @@ jobs:
           fi
 
           echo "Tagged $sha as $name."
+
+      # Tells Bing (and through Bing, ChatGPT search and Copilot) that the live
+      # pages may have changed, by IndexNow (search brief of 2026-12-05, A4).
+      # Google ignores IndexNow; Search Console stays the way to ask Google.
+      #
+      # It reads the live sitemap rather than the deployment's own address,
+      # which sits behind Vercel's login. SITE is the production site address
+      # (NEXT_PUBLIC_SITE_URL on Vercel), and every address in the sitemap must
+      # sit on it, or nothing is sent. The key is public by design: IndexNow
+      # checks it against `public/<key>.txt` on the site, and
+      # tests/unit/workflows.test.ts holds the two together. No token is passed
+      # to this step, and a failed ping never fails the workflow: it warns.
+      - name: Ping IndexNow
+        if: >-
+          !cancelled() && github.event_name == 'deployment_status'
+          && github.event.deployment_status.state == 'success'
+          && startsWith(github.event.deployment.environment, 'Production')
+          && github.event.deployment.creator.login == 'vercel[bot]'
+        continue-on-error: true
+        env:
+          SITE: https://redactnest.com
+          INDEXNOW_KEY: 4a82dd10f1f38b032666f97fb271cd87
+        run: |
+          set -uo pipefail
+
+          skip() {
+            echo "::warning::IndexNow not pinged: $1"
+            exit 0
+          }
+
+          sitemap="$(curl -fsS --max-time 30 "$SITE/sitemap.xml")" \
+            || skip "could not read $SITE/sitemap.xml."
+          urls="$(printf '%s' "$sitemap" | grep -oE '<loc>[^<]+</loc>' | sed -E 's#</?loc>##g')"
+          [ -n "$urls" ] || skip "the sitemap lists no address."
+          if printf '%s\n' "$urls" | awk -v site="$SITE/" 'index($0, site) != 1 { off = 1 } END { exit !off }'; then
+            skip "an address in the sitemap is not on $SITE."
+          fi
+
+          body="$(printf '%s\n' "$urls" | jq -R . | jq -s \
+            --arg host "${SITE#https://}" \
+            --arg key "$INDEXNOW_KEY" \
+            --arg location "$SITE/$INDEXNOW_KEY.txt" \
+            '{host: $host, key: $key, keyLocation: $location, urlList: .}')" \
+            || skip "could not build the request."
+          count="$(printf '%s\n' "$urls" | wc -l | tr -d ' ')"
+
+          status="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            --data "$body" https://api.indexnow.org/indexnow)" || status="no answer"
+          case "$status" in
+            200 | 202) echo "IndexNow took $count addresses (HTTP $status)." ;;
+            *) skip "IndexNow answered $status for $count addresses." ;;
+          esac
