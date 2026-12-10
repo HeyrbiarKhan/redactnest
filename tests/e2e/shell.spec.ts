@@ -761,7 +761,7 @@ test.describe("the head on / and the search pages", () => {
     },
     {
       path: "/black-box-redaction",
-      title: "Why a black box over text isn't redaction",
+      title: "Check a redacted PDF: why a box isn't enough",
       description:
         "A box drawn over text can leave the words in the PDF, where copy and paste or search can still reach them. How to check a file, and what real redaction does.",
       alt: "RedactNest. Black box redaction. A black box over text isn't redaction.",

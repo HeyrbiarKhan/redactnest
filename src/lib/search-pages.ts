@@ -380,7 +380,7 @@ export const SEARCH_PAGE_TEXT: Readonly<Record<SearchPageKind, SearchPageText>> 
     }),
     "black-box": Object.freeze({
       path: BLACK_BOX_PATH,
-      title: "Why a black box over text isn't redaction",
+      title: "Check a redacted PDF: why a box isn't enough",
       /**
        * The head: row G1 only, PDFs in general ("can leave the words",
        * "can still reach them"; spec 0006, covered text). Pinned word for

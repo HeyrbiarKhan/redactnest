@@ -47,7 +47,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 34 | Small fixes after the redesign | Release 5 | done |
 | 35 | Read the first month of counts | Release 6 | planned |
 | 36 | Marketing fixes | Release 5 | done |
-| 37 | Search quick wins | Release 5 | planned |
+| 37 | Search quick wins | Release 5 | in-progress |
 | 38 | Three new search pages | Release 5 | planned |
 
 ## Foundations
