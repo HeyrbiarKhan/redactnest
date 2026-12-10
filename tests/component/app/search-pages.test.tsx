@@ -20,6 +20,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as blackBox from "@/app/black-box-redaction/page";
 import * as redactPdf from "@/app/redact-pdf/page";
 import * as idNumbers from "@/app/redact-id-numbers-in-pdf/page";
+import * as withoutAcrobat from "@/app/redact-pdf-without-acrobat/page";
 import * as cv from "@/app/remove-contact-details-from-cv/page";
 import * as removeText from "@/app/remove-text-from-pdf/page";
 import { SearchPage, searchPageMetadata } from "@/app/search-page";
@@ -30,7 +31,9 @@ import { LEGAL } from "@/lib/legal";
 import { FREE_PLAN, PRO_PLAN } from "@/lib/plans";
 import { TOOL_PATH } from "@/lib/routes";
 import {
+  ADOBE_CHECKED,
   CHECKED_BODY,
+  CHOOSE_FROM_LIST_BODY,
   CLOSING_LINE,
   CLOSING_TITLE,
   cvTermsLine,
@@ -87,6 +90,7 @@ const ROUTES: Readonly<Record<SearchPageKind, typeof redactPdf>> = Object.freeze
   "black-box": blackBox,
   cv,
   "id-numbers": idNumbers,
+  "without-acrobat": withoutAcrobat,
 });
 
 /** The answer's parts as rendered: a paragraph's words, or a list's items. */
@@ -125,6 +129,7 @@ const LEAD_DETECTORS: Readonly<Partial<Record<SearchPageKind, string>>> = Object
   "remove-text": `looks for ${lookedFor("conjunction")} in your PDF`,
   cv: `In a CV, RedactNest looks for ${lookedForFirst(["email", "phone"])}, and lists`,
   "id-numbers": `RedactNest looks for ${lookedForFirst(["us-ssn", "uk-nino"])} in your PDF, and lists`,
+  "without-acrobat": `looks for ${lookedFor("conjunction")} in your PDF`,
 });
 
 /**
@@ -134,7 +139,7 @@ const LEAD_DETECTORS: Readonly<Partial<Record<SearchPageKind, string>>> = Object
  * line placed anywhere else fails by name.
  */
 const ROW_PLACES = Object.freeze([
-  { row: "L2", pattern: /\bdoesn't look for names\b/, kinds: ["cv"] },
+  { row: "L2", pattern: /\bdoesn't look for names\b/, kinds: ["cv", "without-acrobat"] },
   { row: "L3", pattern: /\bno way to pick a (?:picture|photo)\b/, kinds: ["cv"] },
 ] as const satisfies readonly {
   row: string;
@@ -528,6 +533,113 @@ describe.each(ROW_PLACES)("row $row", ({ pattern, kinds }) => {
 });
 
 /**
+ * Row P1, the free cap with no account, by its sentence's words (AC-19): it
+ * stands in `/redact-pdf-without-acrobat`'s description and nowhere else, not
+ * even that page's own content or title.
+ */
+const P1 = /\bfree for up to \d+ pages a document, with no account\b/;
+
+/** covers: AC-8, AC-19. P1 sits only in this page's description. */
+describe.each(SEARCH_PAGES)("row P1 on %s", (kind) => {
+  it("stands in the description only where AC-19 lets it", () => {
+    const Page = ROUTES[kind].default;
+    render(<Page />);
+
+    const { title, description } = SEARCH_PAGE_TEXT[kind];
+    expect(P1.test(contentText())).toBe(false);
+    expect(P1.test(title)).toBe(false);
+    expect(P1.test(description)).toBe(kind === "without-acrobat");
+  });
+});
+
+/**
+ * covers: AC-8, AC-19. A visitor with no account gets the free cap whether
+ * billing is on or off, so the description states it on every build, with
+ * the cap from `config` and never a literal.
+ */
+describe("/redact-pdf-without-acrobat's description", () => {
+  it.each([true, false])("states the free cap from config with billing %s", (billing) => {
+    mocks.billingEnabled = billing;
+
+    expect(searchPageMetadata("without-acrobat").description).toContain(
+      `free for up to ${config.freePageCap} pages a document, with no account.`,
+    );
+  });
+});
+
+/**
+ * covers: AC-8. "Free" as a whole word stands in none of feature 38's pages'
+ * content or heads (the cap line excepted) and in no More guides line, except
+ * the P1 description; `/redact-pdf`'s older, indexed title keeps its "free".
+ */
+describe("the word free", () => {
+  const FREE = /\bfree\b/i;
+
+  it.each(["cv", "id-numbers", "without-acrobat"] as const)(
+    "%s: says it nowhere but the cap line and the P1 description",
+    (kind) => {
+      const Page = ROUTES[kind].default;
+      render(<Page />);
+
+      const caps = screen.getByTestId("search-caps").textContent ?? "";
+      const { title, description } = SEARCH_PAGE_TEXT[kind];
+      expect(contentText().replace(caps, "")).not.toMatch(FREE);
+      expect(title).not.toMatch(FREE);
+      expect(description.replace(P1, "")).not.toMatch(FREE);
+    },
+  );
+
+  it("is in no More guides line or nav label", () => {
+    for (const kind of SEARCH_PAGES) {
+      expect(SEARCH_PAGE_TEXT[kind].moreLine).not.toMatch(FREE);
+      expect(SEARCH_PAGE_TEXT[kind].navLabel).not.toMatch(FREE);
+    }
+  });
+
+  it("stays in /redact-pdf's title", () => {
+    expect(SEARCH_PAGE_TEXT["redact-pdf"].title).toMatch(FREE);
+  });
+});
+
+/**
+ * covers: AC-20, INV-6. The one fact about Adobe's plans (row G2) opens
+ * `/redact-pdf-without-acrobat`'s answer, dated by `ADOBE_CHECKED`, and its
+ * plan names reach no head, alt file, nav label or More guides line on any
+ * page, nor any other sentence.
+ */
+describe("row G2", () => {
+  const G2_NAMES = ["Acrobat Standard", "Acrobat Studio"] as const;
+  const [opening] = SEARCH_PAGE_TEXT["without-acrobat"].answer;
+  const g2 = opening?.kind === "paragraph" ? opening.text : "";
+
+  it("opens the answer, as of the month Adobe's pages were read", () => {
+    expect(ADOBE_CHECKED).toMatch(
+      /^(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/,
+    );
+    expect(g2.startsWith(`As of ${ADOBE_CHECKED}, `)).toBe(true);
+    for (const name of G2_NAMES) expect(g2).toContain(name);
+  });
+
+  it.each(SEARCH_PAGES)(
+    "%s: names Adobe's other plans only in the G2 sentence",
+    (kind) => {
+      const Page = ROUTES[kind].default;
+      render(<Page />);
+
+      const { title, description, socialAlt, navLabel, moreLine } =
+        SEARCH_PAGE_TEXT[kind];
+      const rest = contentText().replace(g2, "");
+      for (const name of G2_NAMES) {
+        for (const words of [rest, title, description, socialAlt, navLabel, moreLine]) {
+          expect(words).not.toContain(name);
+        }
+      }
+      expect(rest).not.toMatch(/\bAs of\b/);
+    },
+  );
+});
+
+/**
  * covers: AC-22. With billing off the CV page's terms slot is empty, so its
  * answer reads straight on: the L2 line, then the L1 line.
  */
@@ -613,6 +725,13 @@ describe("the records", () => {
     expect(SEARCH_PAGE_TEXT["remove-text"].features[1]?.body).toBe(
       NOTHING_TO_UPLOAD_BODY,
     );
+  });
+
+  /** covers: *Page frames: feature 38*. `/redact-pdf-without-acrobat`'s trio, all shared. */
+  it("give /redact-pdf-without-acrobat the shared trio bodies", () => {
+    expect(
+      SEARCH_PAGE_TEXT["without-acrobat"].features.map((feature) => feature.body),
+    ).toEqual([CHOOSE_FROM_LIST_BODY, NOTHING_TO_UPLOAD_BODY, CHECKED_BODY]);
   });
 
   /** covers: AC-1. Each record's path is the route folder that serves it. */

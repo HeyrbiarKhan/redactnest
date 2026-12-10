@@ -1,1 +1,1 @@
-RedactNest. ID numbers. Redact a Social Security or National Insurance number in a PDF.
+RedactNest. ID numbers. Redact an SSN or National Insurance number in a PDF.

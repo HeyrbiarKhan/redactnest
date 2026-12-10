@@ -129,6 +129,7 @@ describe("the Umami request", () => {
     ["black-box", "/black-box-redaction"],
     ["cv", "/remove-contact-details-from-cv"],
     ["id-numbers", "/redact-id-numbers-in-pdf"],
+    ["without-acrobat", "/redact-pdf-without-acrobat"],
   ] as const)("sends a view of %s under its own path, %s", (page, url) => {
     const { init } = umamiRequest({ name: "page-view", page }, SINKS.umamiWebsiteId);
     expect(JSON.parse(init.body)).toMatchObject({ payload: { url } });
@@ -465,8 +466,8 @@ const NO_HEADERS = new Headers();
 
 describe("the report shapes these cases use", () => {
   it("are every page report and twenty server reports, each with a key of its own", () => {
-    expect(PAGE_REPORTS).toHaveLength(36);
-    expect(BUDGET_REPORTS).toHaveLength(35);
+    expect(PAGE_REPORTS).toHaveLength(38);
+    expect(BUDGET_REPORTS).toHaveLength(37);
     expect(PAGE_REPORTS.every(isBrowserEvent)).toBe(true);
     expect(SERVER_REPORTS.some(isBrowserEvent)).toBe(false);
     expect(SERVER_REPORTS.length + SERVER_CRASHES.length).toBe(20);

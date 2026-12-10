@@ -627,6 +627,7 @@ test.describe("the footer", () => {
     "/black-box-redaction",
     "/remove-contact-details-from-cv",
     "/redact-id-numbers-in-pdf",
+    "/redact-pdf-without-acrobat",
   ]) {
     test(`shows the brand line and its three groups on ${path}`, async ({ page }) => {
       await page.goto(path);
@@ -655,6 +656,7 @@ test.describe("the footer", () => {
         "Black box redaction",
         "Contact details on a CV",
         "ID numbers in a PDF",
+        "Without Acrobat",
       ]);
       expect(
         await guides
@@ -666,6 +668,7 @@ test.describe("the footer", () => {
         "/black-box-redaction",
         "/remove-contact-details-from-cv",
         "/redact-id-numbers-in-pdf",
+        "/redact-pdf-without-acrobat",
       ]);
       for (const link of await guides.getByRole("link").all()) {
         expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(24);
@@ -796,7 +799,15 @@ test.describe("the head on / and the search pages", () => {
       title: "Redact an SSN or National Insurance number in a PDF",
       description:
         "RedactNest looks for US Social Security numbers and UK National Insurance numbers in your PDF and lists each one it finds, so you can tick which to take out.",
-      alt: "RedactNest. ID numbers. Redact a Social Security or National Insurance number in a PDF.",
+      alt: "RedactNest. ID numbers. Redact an SSN or National Insurance number in a PDF.",
+      primary: "Redact a PDF now",
+    },
+    {
+      path: "/redact-pdf-without-acrobat",
+      title: "Redact a PDF without Adobe Acrobat Pro",
+      description:
+        "Redact a PDF in your browser without Acrobat Pro: free for up to 3 pages a document, with no account.",
+      alt: "RedactNest. Without Acrobat. Redact a PDF without Adobe Acrobat Pro.",
       primary: "Redact a PDF now",
     },
   ] as const;
@@ -994,6 +1005,7 @@ test.describe("the sitemap and the robots file", () => {
         "/black-box-redaction",
         "/remove-contact-details-from-cv",
         "/redact-id-numbers-in-pdf",
+        "/redact-pdf-without-acrobat",
         "/tool",
         "/security",
         "/privacy",

@@ -125,6 +125,7 @@ describe("pageKindFor", () => {
     ["/remove-contact-details-from-cv", "cv"],
     ["/remove-contact-details-from-cv/extra", "not-found"],
     ["/redact-id-numbers-in-pdf", "id-numbers"],
+    ["/redact-pdf-without-acrobat", "without-acrobat"],
     ["/remove-text", "not-found"],
     ["/black-box", "not-found"],
     ["/nowhere", "not-found"],

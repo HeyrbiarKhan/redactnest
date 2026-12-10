@@ -64,6 +64,7 @@ for (const path of [
   "/black-box-redaction",
   "/remove-contact-details-from-cv",
   "/redact-id-numbers-in-pdf",
+  "/redact-pdf-without-acrobat",
 ]) {
   test(`exactly one policy header is sent on ${path}`, async ({ request }) => {
     const response = await request.get(path);
@@ -101,6 +102,7 @@ for (const path of [
   "/black-box-redaction",
   "/remove-contact-details-from-cv",
   "/redact-id-numbers-in-pdf",
+  "/redact-pdf-without-acrobat",
 ]) {
   test(`${path} gets the standard regime, the same policy as /`, async ({ request }) => {
     const home = (await request.get("/")).headers()["content-security-policy"];

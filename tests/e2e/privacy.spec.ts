@@ -75,6 +75,7 @@ const PUBLIC_ROUTES = [
   "/black-box-redaction",
   "/remove-contact-details-from-cv",
   "/redact-id-numbers-in-pdf",
+  "/redact-pdf-without-acrobat",
 ] as const;
 
 /**
@@ -621,6 +622,7 @@ for (const [path, kind] of [
   ["/black-box-redaction", "black-box"],
   ["/remove-contact-details-from-cv", "cv"],
   ["/redact-id-numbers-in-pdf", "id-numbers"],
+  ["/redact-pdf-without-acrobat", "without-acrobat"],
   ["/security", "security"],
 ] as const) {
   test(`a view of ${path} posts its own page kind`, async ({ page }) => {

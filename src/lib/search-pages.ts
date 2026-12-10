@@ -45,6 +45,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
+import { config } from "@/config";
 import { DETECTOR_LABELS, lookedFor, lookedForFirst } from "@/lib/detectors";
 import {
   BLACK_BOX_PATH,
@@ -52,6 +53,7 @@ import {
   ID_NUMBERS_PATH,
   REDACT_PDF_PATH,
   REMOVE_TEXT_PATH,
+  WITHOUT_ACROBAT_PATH,
 } from "@/lib/routes";
 import type { PageKind } from "@/telemetry/events";
 import type { CoverFigureProps, CoverPanel } from "@/ui/cover-figure";
@@ -84,6 +86,7 @@ export const SEARCH_PAGES = Object.freeze([
   // Feature 38's guides (AC-18), after the three, in this order.
   "cv",
   "id-numbers",
+  "without-acrobat",
 ] as const satisfies readonly PageKind[]);
 
 export type SearchPageKind = (typeof SEARCH_PAGES)[number];
@@ -243,8 +246,25 @@ const CV_EYEBROW = "For recruiters";
 const CV_HEADLINE = "Take contact details off a CV before it reaches a client";
 
 const ID_NUMBERS_EYEBROW = "ID numbers";
-const ID_NUMBERS_HEADLINE =
-  "Redact a Social Security or National Insurance number in a PDF";
+/**
+ * The page's own title, the owner's call (2026-12-11): the longer "Redact a
+ * Social Security or National Insurance number in a PDF" wrapped the social
+ * card to four lines and crowded the logo (spec 0024, task 21).
+ */
+const ID_NUMBERS_HEADLINE = "Redact an SSN or National Insurance number in a PDF";
+
+const WITHOUT_ACROBAT_EYEBROW = "Without Acrobat";
+const WITHOUT_ACROBAT_HEADLINE = "Redact a PDF without Adobe Acrobat Pro";
+
+/**
+ * The month and year the G2 sentence on `/redact-pdf-without-acrobat` was last
+ * read on Adobe's own pages (row G2, AC-20, INV-6). The sentence opens on it,
+ * so the page says how old its one fact about another product is. Read again
+ * on the day the page merges and every three months after (the scope's dated
+ * re-check row): if either half of the sentence no longer holds, the whole
+ * sentence goes, and any rewording is a register change first.
+ */
+export const ADOBE_CHECKED = "December 2026";
 
 /**
  * `/black-box-redaction`'s drawing: one made up page, the same in both
@@ -719,6 +739,104 @@ export const SEARCH_PAGE_TEXT: Readonly<Record<SearchPageKind, SearchPageText>> 
       ]),
       figure: null,
       socialAlt: socialAltFor(ID_NUMBERS_EYEBROW, ID_NUMBERS_HEADLINE),
+    }),
+    "without-acrobat": Object.freeze({
+      path: WITHOUT_ACROBAT_PATH,
+      /** Names Acrobat Pro only to say what the page is about (row G2). */
+      title: "Redact a PDF without Adobe Acrobat Pro",
+      /**
+       * The head: rows M1 ("in your browser"; privacy claim C1, `/tool`'s
+       * `connect-src 'self'`) and P1, the free cap with no account, always
+       * with `config.freePageCap` and never "free" alone: an anonymous
+       * visitor gets the free tier and `/tool` asks no sign in, with billing
+       * on or off (spec 0012, INV-1, INV-5 and AC-20). The one place P1
+       * stands (AC-8, AC-19). No fact about Adobe's plans (AC-20, INV-6).
+       * Pinned word for word by *Page frames: feature 38*.
+       */
+      description: `Redact a PDF in your browser without Acrobat Pro: free for up to ${config.freePageCap} pages a document, with no account.`,
+      eyebrow: WITHOUT_ACROBAT_EYEBROW,
+      headline: WITHOUT_ACROBAT_HEADLINE,
+      navLabel: "Without Acrobat",
+      /** The guide's own topic, claiming nothing and naming no price (*Page frames: feature 38*). */
+      moreLine: "If you don't have Acrobat",
+      primary: "Redact a PDF now",
+      /**
+       * Row M4, as on `/redact-pdf`: what RedactNest looks for, with
+       * `lookedFor()`, and that it lists each one for you to tick (spec 0005;
+       * spec 0018, AC-5 and AC-7). None of upload, "in your browser" or
+       * removed then marked (AC-6).
+       */
+      lead: `RedactNest looks for ${lookedFor("conjunction")} in your PDF, and lists each one it finds for you to tick.`,
+      features: Object.freeze<readonly FeatureItem[]>([
+        Object.freeze({
+          icon: ListChecks,
+          title: "You choose from a list",
+          /**
+           * Rows M4 and M5 (`CHOOSE_FROM_LIST_BODY`), as on `/redact-pdf`, in
+           * place of the brief's "Free up to {cap} pages" card, which
+           * repeated the hero's cap line.
+           */
+          body: CHOOSE_FROM_LIST_BODY,
+        }),
+        Object.freeze({
+          icon: Laptop,
+          /** The page's one upload (AC-6). */
+          title: "Nothing to upload",
+          /** Row M1 (`NOTHING_TO_UPLOAD_BODY`), as on the CV page. */
+          body: NOTHING_TO_UPLOAD_BODY,
+          /** Ends in the link to the security page's Check it yourself (A6). */
+          checkIt: true,
+        }),
+        Object.freeze({
+          icon: ShieldCheck,
+          title: "Checked before you download",
+          /** Row M3 (`CHECKED_BODY`). */
+          body: CHECKED_BODY,
+        }),
+      ]),
+      answerTitle: "What you get, and what you don't",
+      answer: Object.freeze([
+        /**
+         * Row G2, the one dated fact about another product, from its maker's
+         * own pages, opening "As of" `ADOBE_CHECKED` (AC-20, INV-6). Each
+         * half has its own source, both read by the owner on 2026-12-11:
+         * - "Adobe's plans put redaction in Acrobat Pro and Acrobat Studio,
+         *   not Acrobat Standard": Adobe's pricing page,
+         *   adobe.com/acrobat/pricing.
+         * - "Adobe's own FAQ lists redaction tools among what you gain by
+         *   moving from Acrobat Standard to Acrobat Pro": Adobe's Acrobat
+         *   overview FAQ.
+         * No comparison of quality. If either half stops holding, the whole
+         * sentence goes and the M2 sentence opens the answer; a rewording is
+         * a register change first.
+         */
+        paragraph(
+          `As of ${ADOBE_CHECKED}, Adobe's plans put redaction in Acrobat Pro and Acrobat Studio, not Acrobat Standard, and Adobe's own FAQ lists redaction tools among what you gain by moving from Acrobat Standard to Acrobat Pro.`,
+        ),
+        /**
+         * Row M2, and the page's one removed then marked (AC-6): the self
+         * check's text part, which reads what each page draws, so
+         * "selectable" and "the page", never "the file" (spec 0004, AC-13 and
+         * INV-2; spec 0019, AC-12, as built).
+         */
+        paragraph(
+          "In RedactNest, the selectable text you tick is taken out of the page, then marked where it was.",
+        ),
+        /**
+         * Row L1 (words that exist only as a picture are not read, because
+         * text recognition is a step that does not exist; spec 0018, AC-5 and
+         * AC-7), row L2 naming two of its three (no detector for names or
+         * postal addresses; spec 0005, AC-14; `DETECTOR_KINDS`, pinned by the
+         * search pages test, AC-19; "by itself", since a Pro visitor's own
+         * term can be a name), then row G3: what another kind of tool can do,
+         * naming no product. Held by the owner's read (task 24).
+         */
+        paragraph(
+          "Words that are only part of a picture, such as a scan with no selectable text, are not read, and RedactNest doesn't look for names or postal addresses by itself. A desktop tool with text recognition can read a scan's words.",
+        ),
+      ]),
+      figure: null,
+      socialAlt: socialAltFor(WITHOUT_ACROBAT_EYEBROW, WITHOUT_ACROBAT_HEADLINE),
     }),
   });
 
