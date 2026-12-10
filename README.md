@@ -1,8 +1,9 @@
 # RedactNest
 
-A web tool that truly redacts PDFs. Text is removed from the content stream and
-metadata is stripped, never covered with a black box. The document is opened in
-the visitor's own browser and is never uploaded.
+A web tool that redacts PDFs in your browser. The selectable text you tick is
+taken out of the page, then marked, and every new file is checked before you can
+download it. The document is opened in the visitor's own browser and is never
+uploaded.
 
 
 ## Licence
@@ -135,7 +136,7 @@ compile the WebAssembly and open a PDF with no isolation headers set anywhere.
 
 ## Configuration
 
-Every value is read and validated by `src/config/index.ts` at module load, which
+Every value is loaded and validated by `src/config/index.ts` at module load, which
 the root layout imports. A missing or malformed value fails `next build` rather
 than becoming `undefined` at runtime, which on a cap would mean no cap at all.
 

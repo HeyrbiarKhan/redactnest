@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -59,5 +62,18 @@ describe("phrasePattern", () => {
     for (const phrase of PHRASES) {
       expect(phrase).toMatch(/^[a-z]+( [a-z]+)*$/);
     }
+  });
+});
+
+/**
+ * The README describes RedactNest too, and once held "metadata is stripped"
+ * and "never covered with a black box" (the search brief of 2026-12-05, A3).
+ * It is held to both lists, as a page is, so it cannot drift again.
+ */
+describe("README.md", () => {
+  const readme = readFileSync(resolve(process.cwd(), "README.md"), "utf8");
+
+  it.each(PHRASES)("holds no %s", (phrase) => {
+    expect(readme).not.toMatch(phrasePattern(phrase));
   });
 });
