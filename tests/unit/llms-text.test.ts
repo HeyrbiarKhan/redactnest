@@ -11,6 +11,7 @@ import {
   MARKETING_BANNED_PHRASES,
   phrasePattern,
 } from "../support/claim-phrases";
+import { namesPro } from "../support/plan-names";
 
 /**
  * `/llms.txt` (the marketing brief of 2026-11-28, item 2): the brief's words,
@@ -84,7 +85,8 @@ describe("the file's words", () => {
   it("says nothing about Pro and leaves Pricing out with billing off", () => {
     const text = llmsText(OFF);
 
-    expect(text).not.toMatch(/\bPro\b/);
+    // Adobe's plan names are not ours (spec 0024, AC-8, feature 38).
+    expect(namesPro(text)).toBe(false);
     expect(text).not.toContain("/pricing");
     expect(text).not.toContain("Polar");
     expect(text).not.toContain("custom terms");

@@ -13,6 +13,17 @@ import type { LucideIcon } from "lucide-react";
  * here. `tests/component/app/search-pages.test.tsx` holds the banned phrases
  * and the idea counts (AC-5, AC-6).
  *
+ * Feature 38's pages add five rows (2026-12-10), each held to its own pages
+ * (AC-19): L2, what RedactNest does not look for by itself (names, postal
+ * addresses, web links), true while `DETECTOR_KINDS` holds no such kind,
+ * which the search pages test pins; L3, that no picture can be picked, true
+ * until rectangles (feature 14) ship; G2, one dated fact about another
+ * product from its maker's own pages, opening "As of" `ADOBE_CHECKED`, never
+ * in a head, card, alt file, More guides line or `/llms.txt` (AC-20, INV-6);
+ * G3, practice and advice that says nothing about RedactNest ("often",
+ * "may", "can", no figure and no named firm); and P1, the free cap with no
+ * account, always with `config.freePageCap`, in one description alone.
+ *
  * Each idea is said once in a page's content (AC-6, the home page's rule,
  * spec 0013 INV-11): upload in any form once, "in your browser" at most once,
  * removed then marked once, each in the element the *Page frames* table names
@@ -70,13 +81,14 @@ export type SearchPageKind = (typeof SEARCH_PAGES)[number];
 
 /**
  * One part of a page's answer section, in order: a paragraph, an ordered list
- * of checks, or the place where `removeTextTermsLine` stands, which the
- * template fills only with billing on (AC-8).
+ * of checks, or the place where the page's own custom terms line stands
+ * (`removeTextTermsLine`, `cvTermsLine`), which the template fills only with
+ * billing on, passing `PRO_PLAN.name` (AC-8, AC-22).
  */
 export type AnswerPart =
   | Readonly<{ kind: "paragraph"; text: string }>
   | Readonly<{ kind: "checks"; items: readonly string[] }>
-  | Readonly<{ kind: "terms" }>;
+  | Readonly<{ kind: "terms"; line: (planName: string) => string }>;
 
 export interface SearchPageText {
   /** From `src/lib/routes.ts`. */
@@ -115,7 +127,9 @@ const paragraph = (text: string): AnswerPart =>
 const checks = (items: readonly string[]): AnswerPart =>
   Object.freeze({ kind: "checks", items: Object.freeze([...items]) });
 
-const TERMS: AnswerPart = Object.freeze({ kind: "terms" });
+/** The place of a page's custom terms line, shown with billing on only (AC-22). */
+const terms = (line: (planName: string) => string): AnswerPart =>
+  Object.freeze({ kind: "terms", line });
 
 /**
  * `/remove-text-from-pdf`'s one line about custom terms, rendered only with
@@ -128,6 +142,41 @@ const TERMS: AnswerPart = Object.freeze({ kind: "terms" });
 export function removeTextTermsLine(planName: string): string {
   return `With ${planName} you can add your own words, such as names, and RedactNest looks for them too.`;
 }
+
+/*
+ * The trio bodies more than one page carries, each said once here and shared,
+ * never copied (*Page frames: feature 38*), so a reworded card rereads every
+ * page that holds it.
+ */
+
+/**
+ * Row M1, a rewording of "never uploaded to us or anyone else": the document
+ * is opened and changed in the page's worker on the visitor's device (spec
+ * 0002, INV-1; privacy claim C1; `/tool`'s `connect-src 'self'`). No upload
+ * word: the card's title, "Nothing to upload", carries it (AC-6).
+ */
+export const NOTHING_TO_UPLOAD_BODY =
+  "Your PDF is opened and changed on your own device, and no copy of it is sent to us or anyone else.";
+
+/**
+ * Rows M4 and M5: every item listed is yours to tick or leave, so a starting
+ * tick is a suggestion (spec 0018, AC-7, What it looks for).
+ */
+export const CHOOSE_FROM_LIST_BODY =
+  "You choose which listed items to remove. A tick at the start is only a suggestion.";
+
+/**
+ * Row M2: the selectable text you tick is taken out of the page, and the box
+ * is drawn only after that (spec 0004, AC-13 and INV-2, removes first and
+ * marks after; spec 0019, AC-12, as built: "selectable", "the page"). No
+ * "then marked" here: the card's title, "Removed, then marked", carries it.
+ */
+export const REMOVED_THEN_MARKED_BODY =
+  "The selectable text you tick is taken out of the page first. Only after that is a black box drawn where it was.";
+
+/** Row M3, the register's own wording: the self check fails closed (spec 0004, INV-2). */
+export const CHECKED_BODY =
+  "Every page of the new file is checked. If the check fails, you get no file.";
 
 /** The alt text `scripts/make-brand.mjs` writes beside each card (AC-16). */
 const socialAltFor = (eyebrow: string, headline: string) =>
@@ -250,18 +299,14 @@ export const SEARCH_PAGE_TEXT: Readonly<Record<SearchPageKind, SearchPageText>> 
         Object.freeze({
           icon: ListChecks,
           title: "You choose from a list",
-          /**
-           * Rows M4 and M5: every item listed is yours to tick or leave, so
-           * a starting tick is a suggestion (spec 0018, AC-7, What it looks
-           * for).
-           */
-          body: "You choose which listed items to remove. A tick at the start is only a suggestion.",
+          /** Rows M4 and M5 (`CHOOSE_FROM_LIST_BODY`). */
+          body: CHOOSE_FROM_LIST_BODY,
         }),
         Object.freeze({
           icon: ShieldCheck,
           title: "Checked before you download",
-          /** Row M3, the register's own wording: the self check fails closed (spec 0004, INV-2). */
-          body: "Every page of the new file is checked. If the check fails, you get no file.",
+          /** Row M3 (`CHECKED_BODY`). */
+          body: CHECKED_BODY,
         }),
       ]),
       answerTitle: "What redacting a PDF should do",
@@ -327,26 +372,15 @@ export const SEARCH_PAGE_TEXT: Readonly<Record<SearchPageKind, SearchPageText>> 
           icon: Eraser,
           /** The page's one removed then marked (AC-6). */
           title: "Removed, then marked",
-          /**
-           * Row M2: the selectable text you tick is taken out of the page,
-           * and the box is drawn only after that (spec 0004, AC-13 and
-           * INV-2, removes first and marks after; spec 0019, AC-12, as
-           * built: "selectable", "the page"). No "then marked" here: the
-           * title carries it.
-           */
-          body: "The selectable text you tick is taken out of the page first. Only after that is a black box drawn where it was.",
+          /** Row M2 (`REMOVED_THEN_MARKED_BODY`). */
+          body: REMOVED_THEN_MARKED_BODY,
         }),
         Object.freeze({
           icon: Laptop,
           /** The page's one upload (AC-6). */
           title: "Nothing to upload",
-          /**
-           * Row M1, a rewording of "never uploaded to us or anyone else":
-           * the document is opened and changed in the page's worker on the
-           * visitor's device (spec 0002, INV-1; privacy claim C1; `/tool`'s
-           * `connect-src 'self'`). No upload word: the title carries it.
-           */
-          body: "Your PDF is opened and changed on your own device, and no copy of it is sent to us or anyone else.",
+          /** Row M1 (`NOTHING_TO_UPLOAD_BODY`). */
+          body: NOTHING_TO_UPLOAD_BODY,
           /**
            * Ends in the link to the security page's way to check it yourself
            * (the search brief of 2026-12-05, A6): the proof sits inside the
@@ -357,8 +391,8 @@ export const SEARCH_PAGE_TEXT: Readonly<Record<SearchPageKind, SearchPageText>> 
         Object.freeze({
           icon: ShieldCheck,
           title: "Checked before you download",
-          /** Row M3, the register's own wording: the self check fails closed (spec 0004, INV-2). */
-          body: "Every page of the new file is checked. If the check fails, you get no file.",
+          /** Row M3 (`CHECKED_BODY`). */
+          body: CHECKED_BODY,
         }),
       ]),
       answerTitle: "What removing text means",
@@ -382,7 +416,7 @@ export const SEARCH_PAGE_TEXT: Readonly<Record<SearchPageKind, SearchPageText>> 
           "RedactNest takes the selectable text you tick out of those instructions, so the page no longer draws it.",
         ),
         /** Row M6, billing on only (AC-8): `removeTextTermsLine`. */
-        TERMS,
+        terms(removeTextTermsLine),
         /**
          * Row L1: words that exist only as a picture are not read, because
          * text recognition is a step that does not exist (spec 0018, AC-5 and

@@ -15,7 +15,6 @@ import {
   LOOK_OVER_LINK_TEXT,
   MORE_GUIDES_TITLE,
   otherSearchPages,
-  removeTextTermsLine,
   SEARCH_PAGE_TEXT,
   type AnswerPart,
   type SearchPageKind,
@@ -101,7 +100,7 @@ const SECTION_IDS = Object.freeze({
  * cards stand in for the tool's numbered steps, which this page no longer
  * lists (the owner's ruling, 2026-11-25). Every word from
  * `src/lib/search-pages.ts` except the cap line (`capLine`), the plan name in
- * `removeTextTermsLine` (`PRO_PLAN.name`) and the two shared labels in
+ * a page's custom terms line (`PRO_PLAN.name`) and the two shared labels in
  * `src/lib/legal.ts` (Guides, On this page) (INV-2).
  *
  * A static server component with no client component and no script element
@@ -369,8 +368,9 @@ export function SearchPage({ kind }: { readonly kind: SearchPageKind }) {
 }
 
 /**
- * One part of the answer, as its kind says. The terms line shows only with
- * billing on, naming `PRO_PLAN.name` (AC-8); with billing off it is absent,
+ * One part of the answer, as its kind says. The terms slot carries its page's
+ * own line (AC-22), shown only with billing on, naming `PRO_PLAN.name`
+ * (AC-8); with billing off it is absent,
  * so no plan is named outside the cap line. A list of checks keeps its
  * numbers (WCAG 1.3.1), set apart by margins, since a list laid out as flex
  * can lose its markers.
@@ -389,7 +389,7 @@ function Answer({ part }: { readonly part: AnswerPart }) {
       );
     case "terms":
       return config.billingEnabled ? (
-        <p className={ANSWER_TEXT}>{removeTextTermsLine(PRO_PLAN.name)}</p>
+        <p className={ANSWER_TEXT}>{part.line(PRO_PLAN.name)}</p>
       ) : null;
   }
 }

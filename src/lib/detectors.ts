@@ -116,6 +116,32 @@ export function lookedFor(type: "conjunction" | "disjunction"): string {
   return new Intl.ListFormat("en-GB", { type }).format(detectorNouns());
 }
 
+/**
+ * Every kind looked for, the page's own kinds first: `first`'s nouns joined
+ * as `lookedFor("conjunction")` joins them, then ", as well as " and every
+ * other kind in `DETECTOR_KINDS` order, joined the same way. With no other
+ * kind it is `first`'s part alone. Spec 0024, AC-21: a search page whose lead
+ * leads with its own kinds (a CV's contact details, the two ID numbers) still
+ * names every detector that exists, each exactly once, so a detector added or
+ * dropped changes that lead with it (row M4).
+ *
+ * `first` is never empty (the type says so), and a kind listed twice throws,
+ * since the sentence would then name a detector twice.
+ */
+export function lookedForFirst(
+  first: readonly [DetectorKind, ...DetectorKind[]],
+): string {
+  if (new Set(first).size !== first.length) {
+    throw new Error("lookedForFirst lists a kind twice");
+  }
+  const join = (kinds: readonly DetectorKind[]) =>
+    new Intl.ListFormat("en-GB", { type: "conjunction" }).format(
+      kinds.map((kind) => DETECTOR_LABELS[kind].noun.other),
+    );
+  const rest = DETECTOR_KINDS.filter((kind) => !first.includes(kind));
+  return rest.length === 0 ? join(first) : `${join(first)}, as well as ${join(rest)}`;
+}
+
 /** Every kind looked for, as plural nouns, in `DETECTOR_KINDS` order. */
 function detectorNouns(): readonly string[] {
   return DETECTOR_KINDS.map((kind) => DETECTOR_LABELS[kind].noun.other);

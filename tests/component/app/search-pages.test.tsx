@@ -39,6 +39,7 @@ import {
   SEARCH_PAGES,
   type SearchPageKind,
 } from "@/lib/search-pages";
+import { DETECTOR_KINDS } from "@/worker/protocol";
 
 import { expectNoAxeViolations } from "../../setup/component";
 import {
@@ -46,6 +47,7 @@ import {
   MARKETING_BANNED_PHRASES,
   phrasePattern,
 } from "../../support/claim-phrases";
+import { namesPro } from "../../support/plan-names";
 
 const mocks = vi.hoisted(() => ({ billingEnabled: true }));
 
@@ -89,10 +91,21 @@ function renderedParts(kind: SearchPageKind, billingEnabled: boolean): string[][
       case "checks":
         return [[...part.items]];
       case "terms":
-        return billingEnabled ? [[removeTextTermsLine(PRO_PLAN.name)]] : [];
+        return billingEnabled ? [[part.line(PRO_PLAN.name)]] : [];
     }
   });
 }
+
+/** The page's own custom terms line with billing on, or none where its frame holds no slot. */
+function termsLineOf(kind: SearchPageKind): string | null {
+  const slot = SEARCH_PAGE_TEXT[kind].answer.find((part) => part.kind === "terms");
+  return slot?.kind === "terms" ? slot.line(PRO_PLAN.name) : null;
+}
+
+/** Every page's own custom terms line, as it reads with billing on (AC-8, AC-22). */
+const TERMS_LINES: readonly string[] = Object.freeze([
+  removeTextTermsLine(PRO_PLAN.name),
+]);
 
 /** Whether a page's answer holds the terms line's place (AC-8). */
 const hasTermsLine = (kind: SearchPageKind) =>
@@ -318,19 +331,25 @@ describe.each(SEARCH_PAGES)("%s", (kind) => {
     }
   });
 
-  /** covers: AC-8. The terms line names Pro with billing on, on the page whose frame holds it. */
+  /**
+   * covers: AC-8, AC-22. The terms line names Pro with billing on, on the
+   * page whose frame holds it, and it is that page's own line.
+   */
   it("shows the custom terms line with billing on only, where the frame holds it", () => {
     render(<Page />);
 
-    const line = removeTextTermsLine(PRO_PLAN.name);
-    expect(contentText().includes(line)).toBe(hasTermsLine(kind));
+    for (const line of TERMS_LINES) {
+      expect(contentText().includes(line)).toBe(termsLineOf(kind) === line);
+    }
   });
 
   it("drops the custom terms line with billing off", () => {
     mocks.billingEnabled = false;
     render(<Page />);
 
-    expect(contentText()).not.toContain(removeTextTermsLine(PRO_PLAN.name));
+    for (const line of TERMS_LINES) {
+      expect(contentText()).not.toContain(line);
+    }
   });
 
   /** covers: AC-3. The trio's words are the record's. */
@@ -385,9 +404,9 @@ describe.each(SEARCH_PAGES)("%s", (kind) => {
     expect(screen.getByTestId("search-caps")).toHaveTextContent(
       capLine(false, config.freePageCap, config.maxPages),
     );
-    for (const plan of [FREE_PLAN.name, PRO_PLAN.name]) {
-      expect(contentText()).not.toMatch(new RegExp(`\\b${plan}\\b`));
-    }
+    expect(contentText()).not.toMatch(new RegExp(`\\b${FREE_PLAN.name}\\b`));
+    // Adobe's plan names are not ours (AC-8, as feature 38 amends it).
+    expect(namesPro(contentText())).toBe(false);
   });
 
   /** covers: AC-8. With billing on, no sentence but the cap line and the terms line names a plan. */
@@ -395,12 +414,12 @@ describe.each(SEARCH_PAGES)("%s", (kind) => {
     render(<Page />);
 
     const caps = screen.getByTestId("search-caps").textContent ?? "";
-    const rest = contentText()
-      .replace(caps, "")
-      .replace(removeTextTermsLine(PRO_PLAN.name), "");
-    for (const plan of [FREE_PLAN.name, PRO_PLAN.name]) {
-      expect(rest).not.toMatch(new RegExp(`\\b${plan}\\b`));
-    }
+    const rest = TERMS_LINES.reduce(
+      (words, line) => words.replace(line, ""),
+      contentText().replace(caps, ""),
+    );
+    expect(rest).not.toMatch(new RegExp(`\\b${FREE_PLAN.name}\\b`));
+    expect(namesPro(rest)).toBe(false);
   });
 
   /** covers: AC-2. The head's words, each from the record. */
@@ -475,6 +494,25 @@ describe("otherSearchPages", () => {
 });
 
 describe("the records", () => {
+  /**
+   * covers: AC-19. Row L2 says RedactNest does not look for names, postal
+   * addresses or web links by itself, and each feature 38 lead names its
+   * page's kinds first. Both are true only of today's seven detectors. A new
+   * detector fails this pin first: reread every L2 line and each lead's
+   * first kinds before changing it, never after.
+   */
+  it("pins the detectors the L2 lines and the leads were written against", () => {
+    expect(DETECTOR_KINDS).toEqual([
+      "email",
+      "phone",
+      "date",
+      "card",
+      "iban",
+      "us-ssn",
+      "uk-nino",
+    ]);
+  });
+
   /**
    * covers: AC-3, row M4 (verify step 21). A lead that says what RedactNest
    * looks for names exactly the detectors that exist, as the tool's coverage
