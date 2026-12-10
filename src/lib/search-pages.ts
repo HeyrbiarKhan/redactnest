@@ -45,8 +45,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-import { lookedFor } from "@/lib/detectors";
-import { BLACK_BOX_PATH, REDACT_PDF_PATH, REMOVE_TEXT_PATH } from "@/lib/routes";
+import { lookedFor, lookedForFirst } from "@/lib/detectors";
+import { BLACK_BOX_PATH, CV_PATH, REDACT_PDF_PATH, REMOVE_TEXT_PATH } from "@/lib/routes";
 import type { PageKind } from "@/telemetry/events";
 import type { CoverFigureProps, CoverPanel } from "@/ui/cover-figure";
 
@@ -75,6 +75,8 @@ export const SEARCH_PAGES = Object.freeze([
   "redact-pdf",
   "remove-text",
   "black-box",
+  // Feature 38's guides (AC-18), after the three, in this order.
+  "cv",
 ] as const satisfies readonly PageKind[]);
 
 export type SearchPageKind = (typeof SEARCH_PAGES)[number];
@@ -141,6 +143,17 @@ const terms = (line: (planName: string) => string): AnswerPart =>
  */
 export function removeTextTermsLine(planName: string): string {
   return `With ${planName} you can add your own words, such as names, and RedactNest looks for them too.`;
+}
+
+/**
+ * `/remove-contact-details-from-cv`'s one line about custom terms, rendered
+ * only with billing on (AC-8, AC-22). Row M6, the register's CV wording (added
+ * 2026-12-10): spec 0017, AC-1 (a Pro visitor's own term is looked for beside
+ * the detectors) and spec 0012, INV-8. "Looks for", never "finds" (spec 0018,
+ * AC-5). The caller passes `PRO_PLAN.name`.
+ */
+export function cvTermsLine(planName: string): string {
+  return `For a blind CV, with ${planName} you can add the candidate's name as your own term, and RedactNest looks for it too.`;
 }
 
 /*
@@ -218,6 +231,9 @@ const REMOVE_TEXT_HEADLINE = "Take text out of a PDF, not just cover it";
 
 const BLACK_BOX_EYEBROW = "Black box redaction";
 const BLACK_BOX_HEADLINE = "A black box over text isn't redaction";
+
+const CV_EYEBROW = "For recruiters";
+const CV_HEADLINE = "Take contact details off a CV before it reaches a client";
 
 /**
  * `/black-box-redaction`'s drawing: one made up page, the same in both
@@ -517,6 +533,105 @@ export const SEARCH_PAGE_TEXT: Readonly<Record<SearchPageKind, SearchPageText>> 
           "The two pages look alike. Only on the second is the name left out of a copy of its text.",
       }),
       socialAlt: socialAltFor(BLACK_BOX_EYEBROW, BLACK_BOX_HEADLINE),
+    }),
+    cv: Object.freeze({
+      path: CV_PATH,
+      title: "Remove contact details from a CV or resume PDF",
+      /**
+       * The head: rows M4 ("looks for", spec 0005; spec 0018, AC-5: never
+       * "finds" as an outcome) and M5 (each one listed for you to tick, spec
+       * 0018, AC-7), after a sentence that says what the page is for. Pinned
+       * word for word by *Page frames: feature 38*.
+       */
+      description:
+        "Take email addresses and phone numbers off a CV or resume before it goes to a client. RedactNest looks for them and lists each one it finds for you to tick.",
+      eyebrow: CV_EYEBROW,
+      headline: CV_HEADLINE,
+      navLabel: "Contact details on a CV",
+      /** The guide's own topic, claiming nothing. */
+      moreLine: "Before a CV goes to a client",
+      primary: "Redact a CV now",
+      /**
+       * Row M4: what RedactNest looks for, its page's kinds first with
+       * `lookedForFirst`, so the lead still names every detector that exists
+       * (AC-21; spec 0005; spec 0018, AC-5). None of upload, "in your
+       * browser" or removed then marked (AC-6).
+       */
+      lead: `In a CV, RedactNest looks for ${lookedForFirst(["email", "phone"])}, and lists each one it finds for you to tick.`,
+      features: Object.freeze<readonly FeatureItem[]>([
+        Object.freeze({
+          icon: Laptop,
+          /** The page's one upload (AC-6). */
+          title: "Nothing to upload",
+          /** Row M1 (`NOTHING_TO_UPLOAD_BODY`), as on `/remove-text-from-pdf`. */
+          body: NOTHING_TO_UPLOAD_BODY,
+          /** Ends in the link to the security page's Check it yourself (A6). */
+          checkIt: true,
+        }),
+        Object.freeze({
+          icon: ListChecks,
+          title: "You choose from a list",
+          /**
+           * Rows M4 and M5: RedactNest lists what its detectors find for the
+           * visitor to choose from, and a starting tick is a suggestion
+           * (spec 0005; spec 0018, AC-5 and AC-7). Pinned by the frame.
+           */
+          body: "RedactNest lists the email addresses and phone numbers it finds in the CV for you to choose from. A tick at the start is only a suggestion.",
+        }),
+        Object.freeze({
+          icon: ShieldCheck,
+          title: "Checked before you download",
+          /** Row M3 (`CHECKED_BODY`). */
+          body: CHECKED_BODY,
+        }),
+      ]),
+      answerTitle: "What to take off a CV before you send it",
+      answer: Object.freeze([
+        /**
+         * Row G3, practice and never RedactNest: what agencies often do, with
+         * no figure and no named firm. Held by the owner's read (task 24).
+         */
+        paragraph(
+          "Agencies often take a candidate's email address and phone number off a CV before sending it to a client, so the client comes back through the agency.",
+        ),
+        /**
+         * Row M2, and the page's one removed then marked (AC-6): the self
+         * check's text part, which reads what each page draws, so
+         * "selectable" and "the page", never "the file" (spec 0004, AC-13 and
+         * INV-2; spec 0019, AC-12, as built).
+         */
+        paragraph(
+          "In RedactNest, the selectable text you tick is taken out of the page, then marked where it was.",
+        ),
+        /**
+         * Row L2, the register's own wording: no detector for names, postal
+         * addresses or web links (spec 0005, AC-14, the coverage note;
+         * `DETECTOR_KINDS`, pinned by the search pages test, AC-19). "By
+         * itself", because a Pro visitor's own term can be a name.
+         */
+        paragraph("It doesn't look for names, postal addresses or web links by itself."),
+        /** Row M6, billing on only (AC-8, AC-22): `cvTermsLine`. */
+        terms(cvTermsLine),
+        /**
+         * Row L1: words that exist only as a picture are not read, because
+         * text recognition is a step that does not exist (spec 0018, AC-5 and
+         * AC-7), so they can stay.
+         */
+        paragraph(
+          "A CV that is only a scan, with no selectable text, is not read, so its details can stay in the new file.",
+        ),
+        /**
+         * Row L3, then G3 advice: there is no way to pick a picture, a step
+         * that does not exist (spec 0018's rule for an absolute); feature 14
+         * (rectangles) rereads this line before it ships. The advice
+         * suggests, never promises.
+         */
+        paragraph(
+          "There is no way to pick a photo to remove, so take a photo out of the CV before you make the PDF.",
+        ),
+      ]),
+      figure: null,
+      socialAlt: socialAltFor(CV_EYEBROW, CV_HEADLINE),
     }),
   });
 

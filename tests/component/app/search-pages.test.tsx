@@ -19,20 +19,24 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as blackBox from "@/app/black-box-redaction/page";
 import * as redactPdf from "@/app/redact-pdf/page";
+import * as cv from "@/app/remove-contact-details-from-cv/page";
 import * as removeText from "@/app/remove-text-from-pdf/page";
 import { SearchPage, searchPageMetadata } from "@/app/search-page";
 import { config } from "@/config";
-import { lookedFor } from "@/lib/detectors";
+import { lookedFor, lookedForFirst } from "@/lib/detectors";
 import { capLine } from "@/lib/home-text";
 import { LEGAL } from "@/lib/legal";
 import { FREE_PLAN, PRO_PLAN } from "@/lib/plans";
 import { TOOL_PATH } from "@/lib/routes";
 import {
+  CHECKED_BODY,
   CLOSING_LINE,
   CLOSING_TITLE,
+  cvTermsLine,
   LOOK_OVER_LINE,
   LOOK_OVER_LINK_TEXT,
   MORE_GUIDES_TITLE,
+  NOTHING_TO_UPLOAD_BODY,
   otherSearchPages,
   removeTextTermsLine,
   SEARCH_PAGE_TEXT,
@@ -80,6 +84,7 @@ const ROUTES: Readonly<Record<SearchPageKind, typeof redactPdf>> = Object.freeze
   "redact-pdf": redactPdf,
   "remove-text": removeText,
   "black-box": blackBox,
+  cv,
 });
 
 /** The answer's parts as rendered: a paragraph's words, or a list's items. */
@@ -105,7 +110,34 @@ function termsLineOf(kind: SearchPageKind): string | null {
 /** Every page's own custom terms line, as it reads with billing on (AC-8, AC-22). */
 const TERMS_LINES: readonly string[] = Object.freeze([
   removeTextTermsLine(PRO_PLAN.name),
+  cvTermsLine(PRO_PLAN.name),
 ]);
+
+/**
+ * What each lead that names the detectors says of them, in `SEARCH_PAGES`
+ * order: `lookedFor` on the first pages, `lookedForFirst` with the page's own
+ * kinds and place words on feature 38's (AC-21, *Page frames: feature 38*).
+ */
+const LEAD_DETECTORS: Readonly<Partial<Record<SearchPageKind, string>>> = Object.freeze({
+  "redact-pdf": `looks for ${lookedFor("conjunction")} in your PDF`,
+  "remove-text": `looks for ${lookedFor("conjunction")} in your PDF`,
+  cv: `In a CV, RedactNest looks for ${lookedForFirst(["email", "phone"])}, and lists`,
+});
+
+/**
+ * Where AC-19 lets each new register row stand, by its sentence's words:
+ * L2 (what RedactNest does not look for by itself) and L3 (no way to pick a
+ * picture) in a page's content. Each pattern is the row's own wording, so a
+ * line placed anywhere else fails by name.
+ */
+const ROW_PLACES = Object.freeze([
+  { row: "L2", pattern: /\bdoesn't look for names\b/, kinds: ["cv"] },
+  { row: "L3", pattern: /\bno way to pick a (?:picture|photo)\b/, kinds: ["cv"] },
+] as const satisfies readonly {
+  row: string;
+  pattern: RegExp;
+  kinds: readonly SearchPageKind[];
+}[]);
 
 /** Whether a page's answer holds the terms line's place (AC-8). */
 const hasTermsLine = (kind: SearchPageKind) =>
@@ -480,6 +512,41 @@ describe("black-box's risks", () => {
   });
 });
 
+/** covers: AC-19. Each new register row stands only on the pages AC-19 names. */
+describe.each(ROW_PLACES)("row $row", ({ pattern, kinds }) => {
+  it.each(SEARCH_PAGES)("%s: says it only where AC-19 lets it", (kind) => {
+    const Page = ROUTES[kind].default;
+    render(<Page />);
+
+    const { title, description } = SEARCH_PAGE_TEXT[kind];
+    const said = [contentText(), title, description].some((words) => pattern.test(words));
+    expect(said).toBe((kinds as readonly SearchPageKind[]).includes(kind));
+  });
+});
+
+/**
+ * covers: AC-22. With billing off the CV page's terms slot is empty, so its
+ * answer reads straight on: the L2 line, then the L1 line.
+ */
+describe("the CV page with billing off", () => {
+  it("drops cvTermsLine and reads the L2 line straight into the L1 line", () => {
+    mocks.billingEnabled = false;
+    render(<cv.default />);
+
+    const section = screen
+      .getByRole("heading", { level: 2, name: SEARCH_PAGE_TEXT.cv.answerTitle })
+      .closest("section");
+    const column = section?.querySelector("section");
+    if (column === null || column === undefined)
+      throw new Error("The answer has no column");
+    const lines = [...column.children].map((child) => child.textContent);
+    const l2 = lines.findIndex((line) => line?.startsWith("It doesn't look for names"));
+    expect(l2).toBeGreaterThan(-1);
+    expect(lines[l2 + 1]).toMatch(/^A CV that is only a scan/);
+    expect(lines).not.toContain(cvTermsLine(PRO_PLAN.name));
+  });
+});
+
 describe("otherSearchPages", () => {
   /** covers: AC-3. The close links every other page, in footer order, never itself. */
   it.each(SEARCH_PAGES)("%s: lists every other page in SEARCH_PAGES order", (kind) => {
@@ -514,21 +581,35 @@ describe("the records", () => {
   });
 
   /**
-   * covers: AC-3, row M4 (verify step 21). A lead that says what RedactNest
-   * looks for names exactly the detectors that exist, as the tool's coverage
-   * note does, so a detector added or dropped changes the page with it.
+   * covers: AC-3, AC-21, row M4 (verify step 21). A lead that says what
+   * RedactNest looks for names exactly the detectors that exist, as the
+   * tool's coverage note does, so a detector added or dropped changes the
+   * page with it: through `lookedFor`, or through `lookedForFirst` with the
+   * page's own kinds first and its own place words.
    */
-  it("name the detectors through lookedFor wherever a lead says what RedactNest looks for", () => {
+  it("name the detectors through lookedFor or lookedForFirst wherever a lead says what RedactNest looks for", () => {
     const naming = SEARCH_PAGES.filter((kind) =>
       SEARCH_PAGE_TEXT[kind].lead.includes("looks for"),
     );
 
-    expect(naming).toEqual(["redact-pdf", "remove-text"]);
+    expect(naming).toEqual(Object.keys(LEAD_DETECTORS));
     for (const kind of naming) {
-      expect(SEARCH_PAGE_TEXT[kind].lead).toContain(
-        `looks for ${lookedFor("conjunction")} in your PDF`,
-      );
+      expect(SEARCH_PAGE_TEXT[kind].lead).toContain(LEAD_DETECTORS[kind]);
     }
+  });
+
+  /**
+   * covers: AC-21, *Page frames: feature 38*. The trio bodies one page takes
+   * from another are the shared constants, never a copy.
+   */
+  it("give the CV page the shared trio bodies", () => {
+    const bodies = SEARCH_PAGE_TEXT.cv.features.map((feature) => feature.body);
+
+    expect(bodies[0]).toBe(NOTHING_TO_UPLOAD_BODY);
+    expect(bodies[2]).toBe(CHECKED_BODY);
+    expect(SEARCH_PAGE_TEXT["remove-text"].features[1]?.body).toBe(
+      NOTHING_TO_UPLOAD_BODY,
+    );
   });
 
   /** covers: AC-1. Each record's path is the route folder that serves it. */
@@ -557,9 +638,14 @@ describe("the records", () => {
     },
   );
 
-  /** covers: AC-3, AC-8. The frame puts the terms line and the figure on one page each. */
-  it("hold the terms line on remove-text alone and the figure on black-box alone", () => {
-    expect(SEARCH_PAGES.filter(hasTermsLine)).toEqual(["remove-text"]);
+  /**
+   * covers: AC-3, AC-8, AC-22. The frame puts a terms line on remove-text and
+   * the CV page, each its own, and the figure on black-box alone.
+   */
+  it("hold the terms lines on remove-text and cv alone and the figure on black-box alone", () => {
+    expect(SEARCH_PAGES.filter(hasTermsLine)).toEqual(["remove-text", "cv"]);
+    expect(termsLineOf("remove-text")).toBe(removeTextTermsLine(PRO_PLAN.name));
+    expect(termsLineOf("cv")).toBe(cvTermsLine(PRO_PLAN.name));
     expect(SEARCH_PAGES.filter((kind) => SEARCH_PAGE_TEXT[kind].figure !== null)).toEqual(
       ["black-box"],
     );

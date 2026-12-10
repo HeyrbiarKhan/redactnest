@@ -64,6 +64,7 @@ describe("the file's words", () => {
         "- [Redact a PDF without uploading it](https://redactnest.test/redact-pdf)",
         "- [Take text out of a PDF, not just cover it](https://redactnest.test/remove-text-from-pdf)",
         "- [A black box over text isn't redaction](https://redactnest.test/black-box-redaction)",
+        "- [Take contact details off a CV before it reaches a client](https://redactnest.test/remove-contact-details-from-cv)",
         "- [Privacy policy](https://redactnest.test/privacy)",
         "- [Terms of service](https://redactnest.test/terms)",
         "",

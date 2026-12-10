@@ -19,6 +19,7 @@ import {
   ACCOUNT_PATH,
   BILLING_PATH,
   BLACK_BOX_PATH,
+  CV_PATH,
   HOME_PATH,
   PRICING_PATH,
   PRIVACY_PATH,
@@ -124,6 +125,8 @@ export const PAGE_KINDS = Object.freeze([
   "redact-pdf",
   "remove-text",
   "black-box",
+  // Feature 38's guides (spec 0024, AC-18).
+  "cv",
   "not-found",
 ] as const);
 
@@ -149,6 +152,7 @@ export const PAGE_PATHS: Readonly<Record<PageKind, string>> = Object.freeze({
   "redact-pdf": REDACT_PDF_PATH,
   "remove-text": REMOVE_TEXT_PATH,
   "black-box": BLACK_BOX_PATH,
+  cv: CV_PATH,
   // No route of ours lives here; it is the name Umami shows for a missing page.
   "not-found": "/404",
 });
@@ -185,6 +189,8 @@ export function pageKindFor(pathname: string): PageKind {
       return "remove-text";
     case BLACK_BOX_PATH:
       return "black-box";
+    case CV_PATH:
+      return "cv";
   }
   if (isUnder(pathname, SIGN_IN_PATH)) return "sign-in";
   if (isUnder(pathname, SIGN_UP_PATH)) return "sign-up";
