@@ -982,6 +982,56 @@ test.describe("the head on / and the search pages", () => {
         "What it can miss",
       );
     });
+
+    /** The search brief of 2026-12-05, A6: the device card's link lands too. */
+    test(`${head.path}'s Check it yourself link lands on a heading that exists`, async ({
+      page,
+    }) => {
+      await page.goto(head.path);
+      await page
+        .getByTestId("search-page")
+        .getByRole("link", { name: "Check it yourself" })
+        .click();
+
+      await expect(page).toHaveURL(/\/security#check-it$/);
+      await expect(page.locator("main h2#check-it")).toBeInViewport();
+    });
+
+    /**
+     * AC-18: five other guides, so from `sm` (640 pixels) they sit two to a
+     * row with the last alone on its own, and below it one to a row.
+     */
+    test(`${head.path}'s More guides sit two to a row from sm, the last alone`, async ({
+      page,
+    }) => {
+      await page.goto(head.path);
+      const cards = page
+        .getByTestId("search-page")
+        .locator("section", {
+          has: page.getByRole("heading", { level: 2, name: "More guides" }),
+        })
+        .last()
+        .getByRole("listitem");
+      await expect(cards).toHaveCount(5);
+
+      /** How many cards share each row, top to bottom. */
+      const rows = async () => {
+        const tops = await cards.evaluateAll((items) =>
+          items.map((item) => Math.round(item.getBoundingClientRect().top)),
+        );
+        return [...new Set(tops)].map(
+          (top) => tops.filter((other) => other === top).length,
+        );
+      };
+      for (const [width, expected] of [
+        [375, [1, 1, 1, 1, 1]],
+        [640, [2, 2, 1]],
+        [1280, [2, 2, 1]],
+      ] as const) {
+        await page.setViewportSize({ width, height: 800 });
+        expect(await rows(), `at ${width} pixels`).toEqual(expected);
+      }
+    });
   }
 });
 

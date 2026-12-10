@@ -128,7 +128,7 @@ AC-6's counts on each new page: upload once (the M1 card's title), "in your brow
 
 Every string in this table uses straight apostrophes (`'`), as the code does. The eyebrow, `navLabel` and `moreLine` say "Acrobat", never "Acrobat Pro", so the word "Pro" reaches no footer, More guides card or social card eyebrow (amended 2026-12-10 after the cross check). The leads come out, with today's `DETECTOR_LABELS` nouns (`noun.other`):
 - CV: "In a CV, RedactNest looks for email addresses and phone numbers, as well as dates, card numbers, IBANs, Social Security numbers and National Insurance numbers, and lists each one it finds for you to tick."
-- ID numbers: "RedactNest looks for Social Security numbers and National Insurance numbers, as well as email addresses, phone numbers, dates, card numbers and IBANs, in your PDF, and lists each one it finds for you to tick."
+- ID numbers: "RedactNest looks for Social Security numbers and National Insurance numbers, as well as email addresses, phone numbers, dates, card numbers and IBANs in your PDF, and lists each one it finds for you to tick."
 
 On `/redact-id-numbers-in-pdf` the description uses each detector's `label` ("US Social Security numbers", "UK National Insurance numbers") while the lead uses its plural noun with no country. The difference is on purpose: the head names the countries for search, and the lead shares `lookedFor`'s nouns. The trio bodies said to be "as on" another page reference that page's body as a shared constant in `src/lib/search-pages.ts` (for example `NOTHING_TO_UPLOAD_BODY`, `CHOOSE_FROM_LIST_BODY`, `REMOVED_THEN_MARKED_BODY`, `CHECKED_BODY`), never a copy.
 

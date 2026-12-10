@@ -583,7 +583,7 @@ brief [seo-brief-2026-12-05](../briefs/seo-brief-2026-12-05.md), Part B · amend
   - [x] `/redact-id-numbers-in-pdf` and `/redact-pdf-without-acrobat` join, with the dated G2 sentence and P1 · AC-1 to AC-20 (built 2026-12-11: the ID numbers headline shortened to its title, and `/redact-pdf-without-acrobat` through every suite, `ADOBE_CHECKED` "December 2026"; the footer now holds all six)
   - [ ] Lighthouse, your read on the Preview, and the merge day Adobe read · AC-5, AC-6, AC-15, AC-19, AC-20
 - [x] Verify it: `/check verify three new search pages`
-- [ ] Test it: `/test three new search pages`
+- [x] Test it: `/test three new search pages`
 
 ### 23. Legal review · needs a decision · Alpha · from spec 0011
 The lawyer questions launch left open, asked once RedactNest has 100+ users, on a tech lawyer's advice (2026-10-03). PECA section 32, Pakistani law and courts, and a full review of both pages (spec 0011 steps 3 and 4), plus two from spec 0012: does Polar's own use of billing details as merchant of record (fraud, security, tax records) make it a controller for that part, and does every cookie claim C6 calls strictly necessary meet that exemption, given Clerk's `__refresh_<suffix>` stays after sign out on production. It sits before feature 17 because the Polar answer can change what the DPA says.

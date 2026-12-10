@@ -401,6 +401,24 @@ describe.each(SEARCH_PAGES)("%s", (kind) => {
     }
   });
 
+  /**
+   * covers: AC-18, *Page frames: feature 38* (`checkIt`), and the search brief
+   * of 2026-12-05, A6. The card that says the document stays on the device,
+   * and no other, sends the reader to the section that shows how to check it.
+   */
+  it("links Check it yourself once, from the card about the visitor's device", () => {
+    render(<Page />);
+
+    const link = within(content()).getByRole("link", { name: "Check it yourself" });
+    expect(link).toHaveAttribute("href", "/security#check-it");
+    expect(link).not.toHaveAttribute("target");
+    const card = link.closest("li");
+    if (card === null) throw new Error("The link sits in no card");
+    expect(within(card).getByRole("heading", { level: 2 })).toHaveTextContent(
+      /^(?:Nothing to upload|Stays in your browser)$/,
+    );
+  });
+
   /** covers: AC-5. No banned phrase in the content, the title or the description. */
   it.each([...CLAIM_BANNED_PHRASES, ...MARKETING_BANNED_PHRASES])(
     "never says %s",
@@ -661,6 +679,136 @@ describe("the CV page with billing off", () => {
     expect(lines).not.toContain(cvTermsLine(PRO_PLAN.name));
   });
 });
+
+/**
+ * Feature 38's pages as *Page frames: feature 38* writes them, word for word,
+ * with billing on. Typed here and never read from the record, so a reworded
+ * claim fails until the frame in spec 0024 changes first (INV-1; for the G2
+ * sentence, AC-20). `ADOBE_CHECKED` alone is the record's: task 25 and the
+ * scope's re-check row move that month, and nothing else in the sentence.
+ */
+const FRAMES = Object.freeze({
+  cv: {
+    breadcrumb: "Guides / For recruiters",
+    headline: "Take contact details off a CV before it reaches a client",
+    lead: "In a CV, RedactNest looks for email addresses and phone numbers, as well as dates, card numbers, IBANs, Social Security numbers and National Insurance numbers, and lists each one it finds for you to tick.",
+    trio: [
+      [
+        "Nothing to upload",
+        "Your PDF is opened and changed on your own device, and no copy of it is sent to us or anyone else.",
+      ],
+      [
+        "You choose from a list",
+        "RedactNest lists the email addresses and phone numbers it finds in the CV for you to choose from. A tick at the start is only a suggestion.",
+      ],
+      [
+        "Checked before you download",
+        "Every page of the new file is checked. If the check fails, you get no file.",
+      ],
+    ],
+    answerTitle: "What to take off a CV before you send it",
+    answer: [
+      "Agencies often take a candidate's email address and phone number off a CV before sending it to a client, so the client comes back through the agency.",
+      "In RedactNest, the selectable text you tick is taken out of the page, then marked where it was.",
+      "It doesn't look for names, postal addresses or web links by itself.",
+      "For a blind CV, with Pro you can add the candidate's name as your own term, and RedactNest looks for it too.",
+      "A CV that is only a scan, with no selectable text, is not read, so its details can stay in the new file.",
+      "There is no way to pick a photo to remove, so take a photo out of the CV before you make the PDF.",
+    ],
+  },
+  "id-numbers": {
+    breadcrumb: "Guides / ID numbers",
+    headline: "Redact an SSN or National Insurance number in a PDF",
+    lead: "RedactNest looks for Social Security numbers and National Insurance numbers, as well as email addresses, phone numbers, dates, card numbers and IBANs in your PDF, and lists each one it finds for you to tick.",
+    trio: [
+      [
+        "Nothing to upload",
+        "Your PDF is opened and changed on your own device, and no copy of it is sent to us or anyone else.",
+      ],
+      [
+        "Removed, then marked",
+        "The selectable text you tick is taken out of the page first. Only after that is a black box drawn where it was.",
+      ],
+      [
+        "Checked before you download",
+        "Every page of the new file is checked. If the check fails, you get no file.",
+      ],
+    ],
+    answerTitle: "Before you share a payslip, tax form or HR letter",
+    answer: [
+      "Payslips, tax forms and HR letters often carry a Social Security or National Insurance number. A box drawn over it can leave the number in the file, where it can still be copied or found.",
+      "You choose which listed numbers to remove, and a tick at the start is only a suggestion.",
+      "Numbers that are only part of a picture, such as in a scan with no selectable text, are not read, so they can stay in the new file.",
+    ],
+  },
+  "without-acrobat": {
+    breadcrumb: "Guides / Without Acrobat",
+    headline: "Redact a PDF without Adobe Acrobat Pro",
+    lead: "RedactNest looks for email addresses, phone numbers, dates, card numbers, IBANs, Social Security numbers and National Insurance numbers in your PDF, and lists each one it finds for you to tick.",
+    trio: [
+      [
+        "You choose from a list",
+        "You choose which listed items to remove. A tick at the start is only a suggestion.",
+      ],
+      [
+        "Nothing to upload",
+        "Your PDF is opened and changed on your own device, and no copy of it is sent to us or anyone else.",
+      ],
+      [
+        "Checked before you download",
+        "Every page of the new file is checked. If the check fails, you get no file.",
+      ],
+    ],
+    answerTitle: "What you get, and what you don't",
+    answer: [
+      `As of ${ADOBE_CHECKED}, Adobe's plans put redaction in Acrobat Pro and Acrobat Studio, not Acrobat Standard, and Adobe's own FAQ lists redaction tools among what you gain by moving from Acrobat Standard to Acrobat Pro.`,
+      "In RedactNest, the selectable text you tick is taken out of the page, then marked where it was.",
+      "Words that are only part of a picture, such as a scan with no selectable text, are not read, and RedactNest doesn't look for names or postal addresses by itself. A desktop tool with text recognition can read a scan's words.",
+    ],
+  },
+} as const);
+
+/** covers: AC-18 to AC-20, AC-22, INV-1. Each frame's words, as a visitor reads them. */
+describe.each(["cv", "id-numbers", "without-acrobat"] as const)(
+  "%s's frame, word for word",
+  (kind) => {
+    const frame = FRAMES[kind];
+    const Page = ROUTES[kind].default;
+
+    it("opens on the frame's breadcrumb, headline and lead", () => {
+      render(<Page />);
+
+      expect(screen.getByTestId("search-eyebrow").closest("p")?.textContent).toBe(
+        frame.breadcrumb,
+      );
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(frame.headline);
+      expect(within(content()).getByText(frame.lead)).toBeInTheDocument();
+    });
+
+    it("gives the frame's three cards, in order", () => {
+      render(<Page />);
+
+      const cards = within(screen.getByTestId("search-cards")).getAllByRole("listitem");
+      expect(
+        cards.map((card) => [
+          within(card).getByRole("heading", { level: 2 }).textContent,
+          card.querySelector("p")?.textContent,
+        ]),
+      ).toEqual(frame.trio);
+    });
+
+    it("answers in the frame's sentences, in order", () => {
+      render(<Page />);
+
+      const column = screen
+        .getByRole("heading", { level: 2, name: frame.answerTitle })
+        .closest("section")
+        ?.querySelector("section");
+      if (!column) throw new Error("The answer has no column");
+      expect([...column.children].map((part) => part.textContent)).toEqual(frame.answer);
+    });
+  },
+);
 
 describe("otherSearchPages", () => {
   /** covers: AC-3. The close links every other page, in footer order, never itself. */

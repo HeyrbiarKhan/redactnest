@@ -229,6 +229,35 @@ for (const { path, title, sections } of PAGES) {
       expect((list?.y ?? 0) + (list?.height ?? 0)).toBeLessThanOrEqual(first?.y ?? 0);
     });
 
+    /**
+     * Spec 0013, AC-25, since the footer grew to six guides (spec 0024,
+     * feature 38). At the page's end the footer pushes the list up: the list
+     * uses all the room above the footer, so it rides no higher than it must,
+     * and never lies over the footer. The window is short enough that the
+     * footer always pushes it, whatever the page's section count.
+     */
+    test("rests On this page on the footer's edge at the page's end, never over it", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 600 });
+      await page.goto(path);
+      await page.evaluate(() =>
+        window.scrollTo({
+          top: document.documentElement.scrollHeight,
+          behavior: "instant",
+        }),
+      );
+
+      const nav = await page
+        .getByRole("navigation", { name: "On this page" })
+        .boundingBox();
+      const footer = await page.getByRole("contentinfo").boundingBox();
+      if (nav === null || footer === null) throw new Error("Nothing to measure");
+      // Pushed up, or this would measure nothing.
+      expect(nav.y).toBeLessThan(24);
+      expect(Math.abs(footer.y - (nav.y + nav.height))).toBeLessThanOrEqual(1);
+    });
+
     test("scrolls the list inside itself on a short window, clipping no focus ring", async ({
       page,
     }) => {
