@@ -91,9 +91,11 @@ export default function PricingPage() {
             {/*
               The support address under the questions (the search brief of
               2026-12-05, A7), its words and address from `LEGAL`, drawn as
-              the refund answer's link is.
+              the refund answer's link is. The address may wrap, so it never
+              pushes a 320 pixel window with 200% text sideways (spec 0024,
+              AC-14).
             */}
-            <p className="text-copy text-ink-muted">
+            <p className="text-copy wrap-break-word text-ink-muted">
               {LEGAL.supportLine.before}
               <a
                 href={`mailto:${LEGAL.supportEmail}`}

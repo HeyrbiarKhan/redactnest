@@ -634,12 +634,18 @@ test.describe("the footer", () => {
       await expect(footer).toContainText("PDF redaction in your browser.");
       await expect(
         footer.getByRole("navigation", { name: "Product" }).getByRole("link"),
-      ).toHaveText(["Redact a PDF", "Security", "Pricing"]);
+      ).toHaveText(["Redact a PDF", "Security", "Pricing", "Contact support"]);
       await expect(
         footer.getByRole("navigation", { name: "Product" }).getByRole("link", {
           name: "Security",
         }),
       ).toHaveAttribute("href", "/security");
+      // The search brief of 2026-12-05, A7: a mailto, a 24 pixel target.
+      const support = footer
+        .getByRole("navigation", { name: "Product" })
+        .getByRole("link", { name: "Contact support" });
+      await expect(support).toHaveAttribute("href", "mailto:support@redactnest.com");
+      expect((await support.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(24);
       const guides = footer.getByRole("navigation", { name: "Guides" });
       await expect(guides.getByRole("link")).toHaveText([
         "Redacting a PDF",
