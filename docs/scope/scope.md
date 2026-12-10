@@ -608,6 +608,7 @@ Feature 11 went live on 2026-11-08, so a month of counts is in from about 2026-1
 ### 14. Manual rectangle redaction · needs a decision · GA
 Draw a box, and everything under it goes. The only way to remove signatures, logos, handwriting, table cells and images, and the only useful answer for a scanned page.
 **Done when:** a paid user can draw boxes on rendered pages, everything under a box is genuinely removed from the output including image data, screen coordinates map correctly to page coordinates at every zoom level, and there is a keyboard path to place and adjust a box.
+**Also owed here:** before rectangles ship, reread every L3 line (today the CV page's "no way to pick a photo") and spec 0024's L3 row, since rectangles make a picture pickable (spec 0024 Follow-up, feature 38).
 - [ ] Design it (spec): `/architect manual rectangle redaction`
 
 ## Deferred
