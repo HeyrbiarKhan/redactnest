@@ -119,3 +119,29 @@ Built with Playwright's environment and served on 3000. Scripts and footer shots
 - The lockup (tasks 14 and 15): 20 pixels at default text and 40 at 1280 with 200% text; at 320 and 305 with 200% text it steps down to 32 in both header and footer and ends inside the window (footer at 288 and 273). No sideways scroll at either width.
 - `design-system.spec.ts`, the footer case, `REFLOW_PAGES` and the 320 cases: 65 passed.
 - Note, already in the spec's Follow-up: `/` at 1024 with 200% text still scrolls 3 pixels sideways from the trio card, not the footer.
+
+## Feature 38 (updated 2026-12-10)
+
+_Steps derived from spec 0024's AC-18 to AC-22 for the two pages built so far, `/remove-contact-details-from-cv` and `/redact-id-numbers-in-pdf`. `/redact-pdf-without-acrobat` waits on `/architect` (its G2 sentence's bare "Pro" meets AC-8's plan check), so its steps come with it. Run against a build with Playwright's environment, served on port 3000. `/check verify` runs these; `/test` locks the durable ones._
+
+### UI / manual
+
+- [ ] 26. **The CV page's frame.** Open `/remove-contact-details-from-cv`: breadcrumb "Guides / For recruiters", the `h1` "Take contact details off a CV before it reaches a client", the lead "In a CV, RedactNest looks for email addresses and phone numbers, as well as dates, card numbers, IBANs, Social Security numbers and National Insurance numbers, and lists each one it finds for you to tick.", both buttons "Redact a CV now" as full page loads into `/tool` (AC-3, AC-4, AC-18, AC-21).
+- [ ] 27. **The CV answer, billing on.** The answer reads in order: the agencies line (G3), the M2 line, "It doesn't look for names, postal addresses or web links by itself." (L2), the `cvTermsLine` naming Pro (M6), the scan line (L1), the photo line (L3), then the look over line, whose link lands on `/security#what-it-can-miss` (AC-7, AC-8, AC-22).
+- [ ] 28. **The CV answer, billing off.** On a build with billing off (no billing values), the terms line is gone and the L2 line runs straight into the L1 line; no Pro appears anywhere in the page (AC-8, AC-22).
+- [ ] 29. **The ID numbers page's head.** `/redact-id-numbers-in-pdf`'s description reads "RedactNest looks for US Social Security numbers and UK National Insurance numbers in your PDF and lists each one it finds, so you can tick which to take out.", from `DETECTOR_LABELS`, while its lead names "Social Security numbers and National Insurance numbers" first, then every other detector (*Value sourcing*, AC-21).
+- [ ] 30. **Rows in their places.** The L2 and L3 lines show on the CV page and on no other guide (AC-19).
+- [ ] 31. **Idea counts.** On both pages, upload is said once (the Nothing to upload card), "in your browser" never in the content, and removed then marked once (the CV page's M2 line; the ID page's card title) (AC-6).
+- [ ] 32. **Six guides, five today.** The footer's Guides group on `/`, `/tool` and each guide lists the five built guides in `SEARCH_PAGES` order, each link at least 24 pixels tall; each guide's More guides shows every other one, the last card alone on its row from `sm` (AC-9, AC-18).
+- [ ] 33. **Cards.** Each new page's `og:image` is its own `opengraph-image.png`, 1200 by 630, with `og:image:alt` equal to its alt file. Read the ID numbers card by eye: its four line headline sits close under the lockup (AC-16).
+- [ ] 34. **Reflow.** At 320 and 305 pixels with 200% text, menu shut and open, neither page scrolls sideways; at 1280, 1024 and 768 with 200% text the footer's brand column stays clear of the groups (AC-14, AC-17).
+
+### Commands
+
+- [ ] 35. `curl -s localhost:3000/sitemap.xml` lists both new addresses after `/black-box-redaction`, before `/tool` (AC-10).
+- [ ] 36. `curl -s localhost:3000/llms.txt` lists both by headline, and says nothing about Adobe's plans (AC-18, AC-20).
+- [ ] 37. A view of each page posts `page-view` with `cv` or `id-numbers`, never `not-found` (AC-12).
+
+### Acceptance criteria coverage (built pages)
+
+- AC-1 to AC-7 by steps 26, 27, 31 and the component suite · AC-8 by 27 and 28 · AC-9 by 32 · AC-10 by 35 · AC-12 by 37 · AC-13 and AC-14 by 34 and the browser suite · AC-16 by 33 · AC-17 by 34 · AC-18 by 26, 32, 36 · AC-19 by 30 · AC-21 by 26 and 29 · AC-22 by 27 and 28 · AC-15, AC-20 and the Acrobat page's rows wait for task 22.
