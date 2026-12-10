@@ -150,4 +150,32 @@ _Steps derived from spec 0024's AC-18 to AC-22 for the three pages, `/remove-con
 
 ### Acceptance criteria coverage (built pages)
 
-- AC-1 to AC-7 by steps 26, 27, 31, 38, 43 and the component suite · AC-8 by 27, 28, 40 and 42 · AC-9 by 32 · AC-10 by 35 · AC-12 by 37 · AC-13 and AC-14 by 34 and the browser suite · AC-16 by 33 · AC-17 by 34 · AC-18 by 26, 32, 36, 38 · AC-19 by 30 and 40 · AC-20 by 39, 41 and 36 · AC-21 by 26 and 29 · AC-22 by 27 and 28 · AC-15 waits for task 23.
+- AC-1 to AC-7 by steps 26, 27, 31, 38, 43 and the component suite · AC-8 by 27, 28, 40 and 42 · AC-9 by 32 · AC-10 by 35 · AC-12 by 37 · AC-13 and AC-14 by 34 and the browser suite · AC-16 by 33 · AC-17 by 34 · AC-18 by 26, 32, 36, 38 · AC-19 by 30 and 40 · AC-20 by 39, 41 and 36 · AC-21 by 26 and 29 · AC-22 by 27 and 28 · AC-15 by task 23 below.
+
+### Lighthouse, mobile (task 23, before merge)
+
+Measured 2026-12-11 on the production build of 329c881, built and served with Playwright's environment on `localhost:3000`, the same method as step 2.
+
+- **Machine**: Dell Inspiron 15 3530, Intel Core i5-1335U (10 cores, 12 threads), 16 GB RAM, Windows 11 Home. Lighthouse's benchmark index across these 12 runs: 2,752 to 2,983, lower than the 3,086 to 3,211 of 2026-11-23, so this machine ran slower today.
+- **Tool**: Lighthouse 13.6.0 CLI, default config (the mobile preset), `--only-categories=performance`, Chrome for Testing 153 headless (Playwright 1.63.0's `chromium-1243`, through `CHROME_PATH`).
+- **Preset**: form factor mobile, screen 412 by 823 at 1.75 device pixel ratio, simulated throttling: 150 ms round trip, 1,638.4 Kbps throughput, CPU slowed 4 times.
+- **Method**: three runs per page, the median of each figure kept separately.
+
+| Page | LCP | CLS | TBT | Pass |
+|---|---|---|---|---|
+| `/remove-contact-details-from-cv` | 0.76 s (0.76, 0.76, 0.76) | 0 | 140 ms (140, 64, 141) | yes |
+| `/redact-id-numbers-in-pdf` | 0.76 s (0.76, 0.76, 0.76) | 0 | 82 ms (71, 199, 82) | yes |
+| `/redact-pdf-without-acrobat` | 0.76 s (0.76, 0.76, 0.76) | 0 | 160 ms (151, 193, 160) | yes |
+| `/redact-pdf` (reference, same session) | 0.76 s (0.76, 0.76, 0.76) | 0 | 134 ms (87, 134, 149) | n/a |
+
+TBT runs higher than step 2's figures for the first three guides (63 to 70 ms). `/redact-pdf`, measured again in the same session, moved the same way (69 ms then, 134 ms now), so the rise is the machine, not the new pages. PageSpeed Insights on the three live pages stays owed until after the deploy (task 23's second half).
+
+### Verified 2026-12-11 (`/check verify three new search pages`, on 329c881): FAIL on one browser case
+
+Built with Playwright's environment and served on 3000, plus one variant build in a scratch worktree (billing off, `NEXT_PUBLIC_FREE_PAGE_CAP=5`, `ADOBE_CHECKED` set to "March 2027") on 3100. Scripts and evidence in `.playwright-mcp/verify-0038/` (`walk-on.json`, `walk-off.json`, `lh/`, `shots/`). No box is ticked, because the run failed; every step below passed and can be ticked once the failure is fixed and rerun.
+
+- **Fails**: `tests/e2e/legal-pages.spec.ts`, "/terms keeps On this page in view from lg as the text scrolls" (spec 0013, AC-25). At 1280 by 800, with the last heading scrolled to the top, the list's top is at -25 (the test wants at least 0). The six guide footer causes it: it is 389 pixels tall against 335 with three guides, and with the three new links removed from the same build the list sits at 24. `/privacy` and `/security` pass. Fails alone and in the five suites (544 of 545 passed).
+- Steps 26 to 43 all passed: each frame and answer in order, both buttons a full document load into `/tool`, the look over link landing on "What it can miss", rows L2, L3, G2 and P1 only where AC-19 and AC-20 put them, the idea counts (upload 1, "in your browser" 0, removed then marked 1 on each new page), six guides in every footer at 24 pixels, More guides with five cards and the last alone on its row at 640 and 1280, each card 1200 by 630 with its alt file (the ID numbers card read by eye: three lines, clear room under the lockup), no sideways scroll at 320 or 305 with 200% text, menu shut and open, the footer's brand column clear at 1280, 1024 and 768 with 200% text, the sitemap order, `/llms.txt`'s six headlines with no Adobe fact, page views `cv`, `id-numbers` and `without-acrobat`, and the variant build (no terms line, the CV page's L2 line straight into L1, no Pro anywhere, the cap and P1 at 5, G2 opening "As of March 2027", `/pricing` gone and 404).
+- Claim walk: every line on the three pages and the five More guides lines each carries matches its register row and source comment, and no line on the six guides, their heads or `/llms.txt` holds a phrase from either banned list (checked with `phrasePattern` beside the test).
+- Vitest: 13 files, 755 tests passed (the search pages, claim phrases, plan names, `lookedForFirst`, sitemap, policy pages, `llms.txt`, brand files, telemetry, home page, site nav and security page).
+- Note for `/architect`: the ID numbers lead written out in *Page frames: feature 38* has "card numbers and IBANs, in your PDF", while the table's template (`{lookedForFirst(...)} in your PDF, and lists`), which the page follows, has no comma there.
