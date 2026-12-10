@@ -88,6 +88,21 @@ export default function PricingPage() {
                 }),
               )}
             />
+            {/*
+              The support address under the questions (the search brief of
+              2026-12-05, A7), its words and address from `LEGAL`, drawn as
+              the refund answer's link is.
+            */}
+            <p className="text-copy text-ink-muted">
+              {LEGAL.supportLine.before}
+              <a
+                href={`mailto:${LEGAL.supportEmail}`}
+                className="underline underline-offset-4"
+              >
+                {LEGAL.supportEmail}
+              </a>
+              {LEGAL.supportLine.after}
+            </p>
           </section>
         </PageContainer>
       </main>

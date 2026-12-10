@@ -74,6 +74,14 @@ export interface LaunchFacts {
 const contactEmail: string = "privacy@redactnest.com";
 
 /**
+ * Where billing questions and problems go (the search brief of 2026-12-05,
+ * A7): Cloudflare Email Routing forwards it to the owner, as it has since
+ * launch. Pricing's line under the questions and the footer's Contact support
+ * link both take it from here.
+ */
+const supportEmail = "support@redactnest.com";
+
+/**
  * Decided, with neither an EU nor a UK representative: not required, on a
  * lawyer's advice (Launch readiness step 2, 2026-10-03).
  *
@@ -107,6 +115,12 @@ export const LEGAL = Object.freeze({
   operatorLine: `${tradingName}, operated by ${holder}, an individual based in ${country}`,
   contactEmail,
   representatives,
+  supportEmail,
+  /**
+   * Pricing's line under its questions, around the support address, a
+   * `mailto:` link (the search brief of 2026-12-05, A7).
+   */
+  supportLine: { before: "Billing question or a problem? Write to ", after: "." },
 
   /**
    * The footer's nav (spec 0011, AC-4). The terms were renamed "Terms of

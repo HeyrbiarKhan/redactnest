@@ -305,6 +305,18 @@ describe("the questions", () => {
     expect(section()).toHaveTextContent("Pro handles up to 40 pages per document.");
   });
 
+  /** The search brief of 2026-12-05, A7: one line under the questions. */
+  it("ends with the support address as a mailto link", () => {
+    render(<PricingPage />);
+
+    const line = section().querySelector(":scope > p");
+    expect(line?.textContent).toBe(
+      "Billing question or a problem? Write to support@redactnest.com.",
+    );
+    const link = within(section()).getByRole("link", { name: "support@redactnest.com" });
+    expect(link).toHaveAttribute("href", "mailto:support@redactnest.com");
+  });
+
   /** The free cap's message and the terms: never a way around the limits. */
   it("never suggests splitting a file", () => {
     render(<PricingPage />);
