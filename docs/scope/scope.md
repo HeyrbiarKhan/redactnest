@@ -580,7 +580,7 @@ brief [seo-brief-2026-12-05](../briefs/seo-brief-2026-12-05.md), Part B · amend
 - [ ] Build it: `/develop three new search pages`
   - [x] Shared pieces: `lookedForFirst`, the terms slot's own line, shared trio bodies, the `DETECTOR_KINDS` pin and the Adobe safe plan check · AC-8, AC-19, AC-21, AC-22
   - [x] The CV page whole, through every suite, its card and the footer of six · AC-1 to AC-10, AC-12 to AC-14, AC-16 to AC-19, AC-22 (built 2026-12-10; the footer holds five until `/redact-pdf-without-acrobat` joins)
-  - [ ] `/redact-id-numbers-in-pdf` and `/redact-pdf-without-acrobat` join, with the dated G2 sentence and P1 · AC-1 to AC-20 (2026-12-10: `/redact-id-numbers-in-pdf` built through every suite; `/redact-pdf-without-acrobat` waits on `/architect`, since G2's bare "Pro" fails AC-8's plan check)
+  - [x] `/redact-id-numbers-in-pdf` and `/redact-pdf-without-acrobat` join, with the dated G2 sentence and P1 · AC-1 to AC-20 (built 2026-12-11: the ID numbers headline shortened to its title, and `/redact-pdf-without-acrobat` through every suite, `ADOBE_CHECKED` "December 2026"; the footer now holds all six)
   - [ ] Lighthouse, your read on the Preview, and the merge day Adobe read · AC-5, AC-6, AC-15, AC-19, AC-20
 - [ ] Verify it: `/check verify three new search pages`
 - [ ] Test it: `/test three new search pages`
