@@ -47,7 +47,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 34 | Small fixes after the redesign | Release 5 | done |
 | 35 | Read the first month of counts | Release 6 | planned |
 | 36 | Marketing fixes | Release 5 | done |
-| 37 | Search quick wins | Release 5 | in-progress |
+| 37 | Search quick wins | Release 5 | done |
 | 38 | Three new search pages | Release 5 | planned |
 
 ## Foundations
@@ -561,13 +561,13 @@ brief [marketing-fixes-2026-11-28](../briefs/marketing-fixes-2026-11-28.md) · n
   - [x] `/pricing`'s questions and the Pro card's custom terms line (items 6 and 7)
 - [x] Verify it: `/check verify marketing fixes`, walking the changed lines only
 
-### 37. Search quick wins · Alpha
+### 37. Search quick wins · done · Alpha
 Part A of the search brief, checked against `main` at 6693be7 and approved by you on 2026-12-05: small fixes that help search engines and AI answers find and trust the site, with no change to `src/engine`, `src/worker`, the content security policies or `/tool`'s layout. No decision is owed, so there is no spec, and `/develop` builds it word for word from the brief.
 **Done when:** items A1 to A8 are live: `/black-box-redaction`'s new title (A1); an `Organization` node in `/`'s one JSON-LD `@graph`, named as the `SoftwareApplication`'s publisher, with no rating, review or count (A2); the README's new opening, with `README.md` added to both lists of the banned phrase test (A3); an IndexNow key file and a ping after each production deploy in the Tag deploy workflow that never fails it (A4); self canonicals on `/pricing`, `/security`, `/privacy`, `/terms` and `/tool`, with the home canonical, the sitemap and internal links agreeing on one root form (A5); a "Check it yourself" link to `/security`'s check it section at the end of each guide's M1 card (A6); a support address constant beside `privacy@`, used by one line on `/pricing` and a "Contact support" footer link, with the footer keeping one paragraph (A7); and `X-Content-Type-Options` and `Permissions-Policy` as their own rules on every path (A8).
 **Also owed here:** every new line holds under spec 0018's AC-5 and spec 0024's claim register, and passes both lists in `tests/support/claim-phrases.ts`, the search pages' tests and, on `/`, the home page's tests. A line a test catches goes back to you for a rewording; no list is loosened. Spec 0024 gets as built lines for AC-11 (A2) and AC-3 or AC-5 (A6). You send one test email to the support address before merge (A7).
 brief [seo-brief-2026-12-05](../briefs/seo-brief-2026-12-05.md), Part A · no spec
 - [x] Build it: `/develop search quick wins`
-- [ ] Verify it: `/check verify search quick wins`, walking the changed lines only
+- [x] Verify it: `/check verify search quick wins`, walking the changed lines only
 
 ### 38. Three new search pages · needs a decision
 Part B of the same brief: three guides on the search page template, `/remove-contact-details-from-cv`, `/redact-id-numbers-in-pdf` and `/redact-pdf-without-acrobat`, for long tail searches the current three do not answer. The words are drafted in the brief, but some lines claim what spec 0024's register does not yet allow, so it goes through `/architect` as an amendment to spec 0024 first.
