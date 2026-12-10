@@ -97,6 +97,18 @@ function buildPolicy(options: {
  */
 export const REFERRER_POLICY = "strict-origin-when-cross-origin";
 
+/**
+ * Two more headers on every path (the search brief of 2026-12-05, A8), each
+ * its own rule in `next.config.ts`, like the referrer policy, so no path ever
+ * gets a second `Content-Security-Policy`. `nosniff` makes a browser trust
+ * the content type we send rather than guess one from the bytes, which is
+ * why `/engine/VERSION` has a rule naming its type. The permissions policy
+ * turns off the camera, the microphone and location for every page and
+ * frame: nothing here uses them.
+ */
+export const CONTENT_TYPE_OPTIONS = "nosniff";
+export const PERMISSIONS_POLICY = "camera=(), microphone=(), geolocation=()";
+
 export function buildPolicies({
   services,
   dev,
