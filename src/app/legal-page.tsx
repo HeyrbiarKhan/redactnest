@@ -26,13 +26,16 @@ import { type NavItem, PageHeader } from "./site-nav";
  * From `lg` the list stays in view while the text scrolls (AC-25): sticky
  * 1.5rem from the top, `self-start` so it can move within its grid row, and,
  * when it is taller than the window less 3rem, scrolling inside itself. Its
- * 0.5rem of inner padding (taken back by an equal negative margin, so nothing
- * moves) and the same scroll padding (so a link that focus scrolls into view
- * stops short of the edge) keep every link's focus ring, 2 pixels offset by 2,
- * inside that scroll box rather than clipped by it. It has its own column, so
- * it never covers the text or anything focused (WCAG 2.2, 2.4.11). Below `lg`,
- * where a 1280 pixel window at 200% text also lands, it sits above the text
- * and does not stick.
+ * 0.5rem of inner padding (taken back at the top and sides by an equal
+ * negative margin, so nothing moves) and the same scroll padding (so a link
+ * that focus scrolls into view stops short of the edge) keep every link's
+ * focus ring, 2 pixels offset by 2, inside that scroll box rather than clipped
+ * by it. It has its own column, so it never covers the text or anything focused
+ * (WCAG 2.2, 2.4.11). At the page's end the footer pushes the list up, so its
+ * row runs all the way down to the footer: the bottom padding belongs to the
+ * text's cell, and the list takes no negative margin at the bottom, which would
+ * lay it over the footer. Below `lg`, where a 1280 pixel window at 200% text
+ * also lands, it sits above the text and does not stick.
  *
  * `lg` here is a container query, 61rem of the page's column, as on the tool
  * page: a 1024 pixel window less the page's gutters at the default text size.
@@ -78,7 +81,7 @@ export function LegalPage({
         id="main"
         tabIndex={-1}
         data-smooth-scroll=""
-        className="flex-1 py-10 focus:outline-none sm:py-14"
+        className="flex-1 pt-10 focus:outline-none sm:pt-14"
       >
         <PageContainer width="wide" className="@container">
           {/*
@@ -99,7 +102,7 @@ export function LegalPage({
               label={LEGAL.onThisPageLabel}
               className={cx(
                 "text-small text-ink-muted @min-[61rem]:[grid-area:nav]",
-                "@min-[61rem]:sticky @min-[61rem]:top-6 @min-[61rem]:-m-2 @min-[61rem]:max-h-[calc(100dvh_-_3rem)]",
+                "@min-[61rem]:sticky @min-[61rem]:top-6 @min-[61rem]:-mx-2 @min-[61rem]:-mt-2 @min-[61rem]:max-h-[calc(100dvh_-_3rem)]",
                 "@min-[61rem]:self-start @min-[61rem]:overflow-y-auto @min-[61rem]:scroll-py-2 @min-[61rem]:p-2",
               )}
             >
@@ -111,7 +114,11 @@ export function LegalPage({
                 </li>
               ))}
             </LinkGroup>
-            <div className="min-w-0 max-w-narrow @min-[61rem]:[grid-area:text]">
+            {/*
+              The page's bottom padding sits here, not on `main`, so the list's
+              grid row runs to the footer and the list can use that room.
+            */}
+            <div className="min-w-0 max-w-narrow pb-10 sm:pb-14 @min-[61rem]:[grid-area:text]">
               <Prose>{children}</Prose>
             </div>
           </div>

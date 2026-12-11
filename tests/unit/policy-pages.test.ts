@@ -151,6 +151,9 @@ const SEARCH_FILES = [
   "src/app/redact-pdf/page.tsx",
   "src/app/remove-text-from-pdf/page.tsx",
   "src/app/black-box-redaction/page.tsx",
+  "src/app/remove-contact-details-from-cv/page.tsx",
+  "src/app/redact-id-numbers-in-pdf/page.tsx",
+  "src/app/redact-pdf-without-acrobat/page.tsx",
   "src/ui/cover-figure.tsx",
   "src/lib/search-pages.ts",
   "src/app/site-nav.tsx",
@@ -202,6 +205,9 @@ const STATIC_PAGES = [
   "src/app/redact-pdf/page.tsx",
   "src/app/remove-text-from-pdf/page.tsx",
   "src/app/black-box-redaction/page.tsx",
+  "src/app/remove-contact-details-from-cv/page.tsx",
+  "src/app/redact-id-numbers-in-pdf/page.tsx",
+  "src/app/redact-pdf-without-acrobat/page.tsx",
   "src/app/not-found.tsx",
 ];
 

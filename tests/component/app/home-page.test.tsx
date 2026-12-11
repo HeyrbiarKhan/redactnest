@@ -31,6 +31,7 @@ import { FREE_PLAN, PLAN_BADGE, PRO_PLAN } from "@/lib/plans";
 import { PRICING_PATH, TOOL_PATH } from "@/lib/routes";
 
 import { expectNoAxeViolations } from "../../setup/component";
+import { namesPro } from "../../support/plan-names";
 
 const mocks = vi.hoisted(() => ({
   billingEnabled: true,
@@ -267,7 +268,8 @@ describe("the sections and the band (spec 0026, AC-8; spec 0013, AC-11)", () => 
     mocks.billingEnabled = false;
     render(<HomePage />);
     const off = screen.getByTestId("home-who-for");
-    expect(off).not.toHaveTextContent(/\bPro\b/);
+    // Adobe's plan names are not ours (spec 0024, AC-8, feature 38).
+    expect(namesPro(off.textContent ?? "")).toBe(false);
     for (const { body } of HOME_TEXT.whoFor.items) {
       expect(within(off).getByText(body)).toBeInTheDocument();
     }

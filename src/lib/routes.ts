@@ -39,6 +39,10 @@ export const SECURITY_PATH = "/security";
 export const REDACT_PDF_PATH = "/redact-pdf";
 export const REMOVE_TEXT_PATH = "/remove-text-from-pdf";
 export const BLACK_BOX_PATH = "/black-box-redaction";
+/** Feature 38's guides (spec 0024, AC-18), in `SEARCH_PAGES` order. */
+export const CV_PATH = "/remove-contact-details-from-cv";
+export const ID_NUMBERS_PATH = "/redact-id-numbers-in-pdf";
+export const WITHOUT_ACROBAT_PATH = "/redact-pdf-without-acrobat";
 
 /**
  * The home page, where sign out lands. Spec 0012, AC-12 and INV-13: sign out

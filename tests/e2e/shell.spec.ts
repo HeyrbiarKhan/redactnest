@@ -625,6 +625,9 @@ test.describe("the footer", () => {
     "/redact-pdf",
     "/remove-text-from-pdf",
     "/black-box-redaction",
+    "/remove-contact-details-from-cv",
+    "/redact-id-numbers-in-pdf",
+    "/redact-pdf-without-acrobat",
   ]) {
     test(`shows the brand line and its three groups on ${path}`, async ({ page }) => {
       await page.goto(path);
@@ -651,12 +654,22 @@ test.describe("the footer", () => {
         "Redacting a PDF",
         "Removing text from a PDF",
         "Black box redaction",
+        "Contact details on a CV",
+        "ID numbers in a PDF",
+        "Without Acrobat",
       ]);
       expect(
         await guides
           .getByRole("link")
           .evaluateAll((links) => links.map((link) => link.getAttribute("href"))),
-      ).toEqual(["/redact-pdf", "/remove-text-from-pdf", "/black-box-redaction"]);
+      ).toEqual([
+        "/redact-pdf",
+        "/remove-text-from-pdf",
+        "/black-box-redaction",
+        "/remove-contact-details-from-cv",
+        "/redact-id-numbers-in-pdf",
+        "/redact-pdf-without-acrobat",
+      ]);
       for (const link of await guides.getByRole("link").all()) {
         expect((await link.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(24);
       }
@@ -772,6 +785,30 @@ test.describe("the head on / and the search pages", () => {
         "A box drawn over text can leave the words in the PDF, where copy and paste or search can still reach them. How to check a file, and what real redaction does.",
       alt: "RedactNest. Black box redaction. A black box over text isn't redaction.",
       primary: "Redact a PDF properly",
+    },
+    {
+      path: "/remove-contact-details-from-cv",
+      title: "Remove contact details from a CV or resume PDF",
+      description:
+        "Take email addresses and phone numbers off a CV or resume before it goes to a client. RedactNest looks for them and lists each one it finds for you to tick.",
+      alt: "RedactNest. For recruiters. Take contact details off a CV before it reaches a client.",
+      primary: "Redact a CV now",
+    },
+    {
+      path: "/redact-id-numbers-in-pdf",
+      title: "Redact an SSN or National Insurance number in a PDF",
+      description:
+        "RedactNest looks for US Social Security numbers and UK National Insurance numbers in your PDF and lists each one it finds, so you can tick which to take out.",
+      alt: "RedactNest. ID numbers. Redact an SSN or National Insurance number in a PDF.",
+      primary: "Redact a PDF now",
+    },
+    {
+      path: "/redact-pdf-without-acrobat",
+      title: "Redact a PDF without Adobe Acrobat Pro",
+      description:
+        "Redact a PDF in your browser without Acrobat Pro: free for up to 3 pages a document, with no account.",
+      alt: "RedactNest. Without Acrobat. Redact a PDF without Adobe Acrobat Pro.",
+      primary: "Redact a PDF now",
     },
   ] as const;
 
@@ -945,6 +982,56 @@ test.describe("the head on / and the search pages", () => {
         "What it can miss",
       );
     });
+
+    /** The search brief of 2026-12-05, A6: the device card's link lands too. */
+    test(`${head.path}'s Check it yourself link lands on a heading that exists`, async ({
+      page,
+    }) => {
+      await page.goto(head.path);
+      await page
+        .getByTestId("search-page")
+        .getByRole("link", { name: "Check it yourself" })
+        .click();
+
+      await expect(page).toHaveURL(/\/security#check-it$/);
+      await expect(page.locator("main h2#check-it")).toBeInViewport();
+    });
+
+    /**
+     * AC-18: five other guides, so from `sm` (640 pixels) they sit two to a
+     * row with the last alone on its own, and below it one to a row.
+     */
+    test(`${head.path}'s More guides sit two to a row from sm, the last alone`, async ({
+      page,
+    }) => {
+      await page.goto(head.path);
+      const cards = page
+        .getByTestId("search-page")
+        .locator("section", {
+          has: page.getByRole("heading", { level: 2, name: "More guides" }),
+        })
+        .last()
+        .getByRole("listitem");
+      await expect(cards).toHaveCount(5);
+
+      /** How many cards share each row, top to bottom. */
+      const rows = async () => {
+        const tops = await cards.evaluateAll((items) =>
+          items.map((item) => Math.round(item.getBoundingClientRect().top)),
+        );
+        return [...new Set(tops)].map(
+          (top) => tops.filter((other) => other === top).length,
+        );
+      };
+      for (const [width, expected] of [
+        [375, [1, 1, 1, 1, 1]],
+        [640, [2, 2, 1]],
+        [1280, [2, 2, 1]],
+      ] as const) {
+        await page.setViewportSize({ width, height: 800 });
+        expect(await rows(), `at ${width} pixels`).toEqual(expected);
+      }
+    });
   }
 });
 
@@ -966,6 +1053,9 @@ test.describe("the sitemap and the robots file", () => {
         "/redact-pdf",
         "/remove-text-from-pdf",
         "/black-box-redaction",
+        "/remove-contact-details-from-cv",
+        "/redact-id-numbers-in-pdf",
+        "/redact-pdf-without-acrobat",
         "/tool",
         "/security",
         "/privacy",

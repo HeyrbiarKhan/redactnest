@@ -121,6 +121,13 @@ describe("pageKindFor", () => {
     ["/redact-pdf/extra", "not-found"],
     ["/remove-text-from-pdf", "remove-text"],
     ["/black-box-redaction", "black-box"],
+    // Feature 38 (spec 0024, AC-18).
+    ["/remove-contact-details-from-cv", "cv"],
+    ["/remove-contact-details-from-cv/extra", "not-found"],
+    ["/redact-id-numbers-in-pdf", "id-numbers"],
+    ["/redact-id-numbers-in-pdf/extra", "not-found"],
+    ["/redact-pdf-without-acrobat", "without-acrobat"],
+    ["/redact-pdf-without-acrobat/extra", "not-found"],
     ["/remove-text", "not-found"],
     ["/black-box", "not-found"],
     ["/nowhere", "not-found"],

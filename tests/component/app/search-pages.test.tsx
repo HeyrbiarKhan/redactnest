@@ -19,26 +19,35 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as blackBox from "@/app/black-box-redaction/page";
 import * as redactPdf from "@/app/redact-pdf/page";
+import * as idNumbers from "@/app/redact-id-numbers-in-pdf/page";
+import * as withoutAcrobat from "@/app/redact-pdf-without-acrobat/page";
+import * as cv from "@/app/remove-contact-details-from-cv/page";
 import * as removeText from "@/app/remove-text-from-pdf/page";
 import { SearchPage, searchPageMetadata } from "@/app/search-page";
 import { config } from "@/config";
-import { lookedFor } from "@/lib/detectors";
+import { lookedFor, lookedForFirst } from "@/lib/detectors";
 import { capLine } from "@/lib/home-text";
 import { LEGAL } from "@/lib/legal";
 import { FREE_PLAN, PRO_PLAN } from "@/lib/plans";
 import { TOOL_PATH } from "@/lib/routes";
 import {
+  ADOBE_CHECKED,
+  CHECKED_BODY,
+  CHOOSE_FROM_LIST_BODY,
   CLOSING_LINE,
   CLOSING_TITLE,
+  cvTermsLine,
   LOOK_OVER_LINE,
   LOOK_OVER_LINK_TEXT,
   MORE_GUIDES_TITLE,
+  NOTHING_TO_UPLOAD_BODY,
   otherSearchPages,
   removeTextTermsLine,
   SEARCH_PAGE_TEXT,
   SEARCH_PAGES,
   type SearchPageKind,
 } from "@/lib/search-pages";
+import { DETECTOR_KINDS } from "@/worker/protocol";
 
 import { expectNoAxeViolations } from "../../setup/component";
 import {
@@ -46,6 +55,7 @@ import {
   MARKETING_BANNED_PHRASES,
   phrasePattern,
 } from "../../support/claim-phrases";
+import { namesPro } from "../../support/plan-names";
 
 const mocks = vi.hoisted(() => ({ billingEnabled: true }));
 
@@ -78,6 +88,9 @@ const ROUTES: Readonly<Record<SearchPageKind, typeof redactPdf>> = Object.freeze
   "redact-pdf": redactPdf,
   "remove-text": removeText,
   "black-box": blackBox,
+  cv,
+  "id-numbers": idNumbers,
+  "without-acrobat": withoutAcrobat,
 });
 
 /** The answer's parts as rendered: a paragraph's words, or a list's items. */
@@ -89,10 +102,50 @@ function renderedParts(kind: SearchPageKind, billingEnabled: boolean): string[][
       case "checks":
         return [[...part.items]];
       case "terms":
-        return billingEnabled ? [[removeTextTermsLine(PRO_PLAN.name)]] : [];
+        return billingEnabled ? [[part.line(PRO_PLAN.name)]] : [];
     }
   });
 }
+
+/** The page's own custom terms line with billing on, or none where its frame holds no slot. */
+function termsLineOf(kind: SearchPageKind): string | null {
+  const slot = SEARCH_PAGE_TEXT[kind].answer.find((part) => part.kind === "terms");
+  return slot?.kind === "terms" ? slot.line(PRO_PLAN.name) : null;
+}
+
+/** Every page's own custom terms line, as it reads with billing on (AC-8, AC-22). */
+const TERMS_LINES: readonly string[] = Object.freeze([
+  removeTextTermsLine(PRO_PLAN.name),
+  cvTermsLine(PRO_PLAN.name),
+]);
+
+/**
+ * What each lead that names the detectors says of them, in `SEARCH_PAGES`
+ * order: `lookedFor` on the first pages, `lookedForFirst` with the page's own
+ * kinds and place words on feature 38's (AC-21, *Page frames: feature 38*).
+ */
+const LEAD_DETECTORS: Readonly<Partial<Record<SearchPageKind, string>>> = Object.freeze({
+  "redact-pdf": `looks for ${lookedFor("conjunction")} in your PDF`,
+  "remove-text": `looks for ${lookedFor("conjunction")} in your PDF`,
+  cv: `In a CV, RedactNest looks for ${lookedForFirst(["email", "phone"])}, and lists`,
+  "id-numbers": `RedactNest looks for ${lookedForFirst(["us-ssn", "uk-nino"])} in your PDF, and lists`,
+  "without-acrobat": `looks for ${lookedFor("conjunction")} in your PDF`,
+});
+
+/**
+ * Where AC-19 lets each new register row stand, by its sentence's words:
+ * L2 (what RedactNest does not look for by itself) and L3 (no way to pick a
+ * picture) in a page's content. Each pattern is the row's own wording, so a
+ * line placed anywhere else fails by name.
+ */
+const ROW_PLACES = Object.freeze([
+  { row: "L2", pattern: /\bdoesn't look for names\b/, kinds: ["cv", "without-acrobat"] },
+  { row: "L3", pattern: /\bno way to pick a (?:picture|photo)\b/, kinds: ["cv"] },
+] as const satisfies readonly {
+  row: string;
+  pattern: RegExp;
+  kinds: readonly SearchPageKind[];
+}[]);
 
 /** Whether a page's answer holds the terms line's place (AC-8). */
 const hasTermsLine = (kind: SearchPageKind) =>
@@ -318,19 +371,25 @@ describe.each(SEARCH_PAGES)("%s", (kind) => {
     }
   });
 
-  /** covers: AC-8. The terms line names Pro with billing on, on the page whose frame holds it. */
+  /**
+   * covers: AC-8, AC-22. The terms line names Pro with billing on, on the
+   * page whose frame holds it, and it is that page's own line.
+   */
   it("shows the custom terms line with billing on only, where the frame holds it", () => {
     render(<Page />);
 
-    const line = removeTextTermsLine(PRO_PLAN.name);
-    expect(contentText().includes(line)).toBe(hasTermsLine(kind));
+    for (const line of TERMS_LINES) {
+      expect(contentText().includes(line)).toBe(termsLineOf(kind) === line);
+    }
   });
 
   it("drops the custom terms line with billing off", () => {
     mocks.billingEnabled = false;
     render(<Page />);
 
-    expect(contentText()).not.toContain(removeTextTermsLine(PRO_PLAN.name));
+    for (const line of TERMS_LINES) {
+      expect(contentText()).not.toContain(line);
+    }
   });
 
   /** covers: AC-3. The trio's words are the record's. */
@@ -340,6 +399,24 @@ describe.each(SEARCH_PAGES)("%s", (kind) => {
     for (const feature of text.features) {
       expect(within(content()).getByText(feature.body)).toBeInTheDocument();
     }
+  });
+
+  /**
+   * covers: AC-18, *Page frames: feature 38* (`checkIt`), and the search brief
+   * of 2026-12-05, A6. The card that says the document stays on the device,
+   * and no other, sends the reader to the section that shows how to check it.
+   */
+  it("links Check it yourself once, from the card about the visitor's device", () => {
+    render(<Page />);
+
+    const link = within(content()).getByRole("link", { name: "Check it yourself" });
+    expect(link).toHaveAttribute("href", "/security#check-it");
+    expect(link).not.toHaveAttribute("target");
+    const card = link.closest("li");
+    if (card === null) throw new Error("The link sits in no card");
+    expect(within(card).getByRole("heading", { level: 2 })).toHaveTextContent(
+      /^(?:Nothing to upload|Stays in your browser)$/,
+    );
   });
 
   /** covers: AC-5. No banned phrase in the content, the title or the description. */
@@ -385,9 +462,9 @@ describe.each(SEARCH_PAGES)("%s", (kind) => {
     expect(screen.getByTestId("search-caps")).toHaveTextContent(
       capLine(false, config.freePageCap, config.maxPages),
     );
-    for (const plan of [FREE_PLAN.name, PRO_PLAN.name]) {
-      expect(contentText()).not.toMatch(new RegExp(`\\b${plan}\\b`));
-    }
+    expect(contentText()).not.toMatch(new RegExp(`\\b${FREE_PLAN.name}\\b`));
+    // Adobe's plan names are not ours (AC-8, as feature 38 amends it).
+    expect(namesPro(contentText())).toBe(false);
   });
 
   /** covers: AC-8. With billing on, no sentence but the cap line and the terms line names a plan. */
@@ -395,12 +472,12 @@ describe.each(SEARCH_PAGES)("%s", (kind) => {
     render(<Page />);
 
     const caps = screen.getByTestId("search-caps").textContent ?? "";
-    const rest = contentText()
-      .replace(caps, "")
-      .replace(removeTextTermsLine(PRO_PLAN.name), "");
-    for (const plan of [FREE_PLAN.name, PRO_PLAN.name]) {
-      expect(rest).not.toMatch(new RegExp(`\\b${plan}\\b`));
-    }
+    const rest = TERMS_LINES.reduce(
+      (words, line) => words.replace(line, ""),
+      contentText().replace(caps, ""),
+    );
+    expect(rest).not.toMatch(new RegExp(`\\b${FREE_PLAN.name}\\b`));
+    expect(namesPro(rest)).toBe(false);
   });
 
   /** covers: AC-2. The head's words, each from the record. */
@@ -461,6 +538,278 @@ describe("black-box's risks", () => {
   });
 });
 
+/** covers: AC-19. Each new register row stands only on the pages AC-19 names. */
+describe.each(ROW_PLACES)("row $row", ({ pattern, kinds }) => {
+  it.each(SEARCH_PAGES)("%s: says it only where AC-19 lets it", (kind) => {
+    const Page = ROUTES[kind].default;
+    render(<Page />);
+
+    const { title, description } = SEARCH_PAGE_TEXT[kind];
+    const said = [contentText(), title, description].some((words) => pattern.test(words));
+    expect(said).toBe((kinds as readonly SearchPageKind[]).includes(kind));
+  });
+});
+
+/**
+ * Row P1, the free cap with no account, by its sentence's words (AC-19): it
+ * stands in `/redact-pdf-without-acrobat`'s description and nowhere else, not
+ * even that page's own content or title.
+ */
+const P1 = /\bfree for up to \d+ pages a document, with no account\b/;
+
+/** covers: AC-8, AC-19. P1 sits only in this page's description. */
+describe.each(SEARCH_PAGES)("row P1 on %s", (kind) => {
+  it("stands in the description only where AC-19 lets it", () => {
+    const Page = ROUTES[kind].default;
+    render(<Page />);
+
+    const { title, description } = SEARCH_PAGE_TEXT[kind];
+    expect(P1.test(contentText())).toBe(false);
+    expect(P1.test(title)).toBe(false);
+    expect(P1.test(description)).toBe(kind === "without-acrobat");
+  });
+});
+
+/**
+ * covers: AC-8, AC-19. A visitor with no account gets the free cap whether
+ * billing is on or off, so the description states it on every build, with
+ * the cap from `config` and never a literal.
+ */
+describe("/redact-pdf-without-acrobat's description", () => {
+  it.each([true, false])("states the free cap from config with billing %s", (billing) => {
+    mocks.billingEnabled = billing;
+
+    expect(searchPageMetadata("without-acrobat").description).toContain(
+      `free for up to ${config.freePageCap} pages a document, with no account.`,
+    );
+  });
+});
+
+/**
+ * covers: AC-8. "Free" as a whole word stands in none of feature 38's pages'
+ * content or heads (the cap line excepted) and in no More guides line, except
+ * the P1 description; `/redact-pdf`'s older, indexed title keeps its "free".
+ */
+describe("the word free", () => {
+  const FREE = /\bfree\b/i;
+
+  it.each(["cv", "id-numbers", "without-acrobat"] as const)(
+    "%s: says it nowhere but the cap line and the P1 description",
+    (kind) => {
+      const Page = ROUTES[kind].default;
+      render(<Page />);
+
+      const caps = screen.getByTestId("search-caps").textContent ?? "";
+      const { title, description } = SEARCH_PAGE_TEXT[kind];
+      expect(contentText().replace(caps, "")).not.toMatch(FREE);
+      expect(title).not.toMatch(FREE);
+      expect(description.replace(P1, "")).not.toMatch(FREE);
+    },
+  );
+
+  it("is in no More guides line or nav label", () => {
+    for (const kind of SEARCH_PAGES) {
+      expect(SEARCH_PAGE_TEXT[kind].moreLine).not.toMatch(FREE);
+      expect(SEARCH_PAGE_TEXT[kind].navLabel).not.toMatch(FREE);
+    }
+  });
+
+  it("stays in /redact-pdf's title", () => {
+    expect(SEARCH_PAGE_TEXT["redact-pdf"].title).toMatch(FREE);
+  });
+});
+
+/**
+ * covers: AC-20, INV-6. The one fact about Adobe's plans (row G2) opens
+ * `/redact-pdf-without-acrobat`'s answer, dated by `ADOBE_CHECKED`, and its
+ * plan names reach no head, alt file, nav label or More guides line on any
+ * page, nor any other sentence.
+ */
+describe("row G2", () => {
+  const G2_NAMES = ["Acrobat Standard", "Acrobat Studio"] as const;
+  const [opening] = SEARCH_PAGE_TEXT["without-acrobat"].answer;
+  const g2 = opening?.kind === "paragraph" ? opening.text : "";
+
+  it("opens the answer, as of the month Adobe's pages were read", () => {
+    expect(ADOBE_CHECKED).toMatch(
+      /^(?:January|February|March|April|May|June|July|August|September|October|November|December) \d{4}$/,
+    );
+    expect(g2.startsWith(`As of ${ADOBE_CHECKED}, `)).toBe(true);
+    for (const name of G2_NAMES) expect(g2).toContain(name);
+  });
+
+  it.each(SEARCH_PAGES)(
+    "%s: names Adobe's other plans only in the G2 sentence",
+    (kind) => {
+      const Page = ROUTES[kind].default;
+      render(<Page />);
+
+      const { title, description, socialAlt, navLabel, moreLine } =
+        SEARCH_PAGE_TEXT[kind];
+      const rest = contentText().replace(g2, "");
+      for (const name of G2_NAMES) {
+        for (const words of [rest, title, description, socialAlt, navLabel, moreLine]) {
+          expect(words).not.toContain(name);
+        }
+      }
+      expect(rest).not.toMatch(/\bAs of\b/);
+    },
+  );
+});
+
+/**
+ * covers: AC-22. With billing off the CV page's terms slot is empty, so its
+ * answer reads straight on: the L2 line, then the L1 line.
+ */
+describe("the CV page with billing off", () => {
+  it("drops cvTermsLine and reads the L2 line straight into the L1 line", () => {
+    mocks.billingEnabled = false;
+    render(<cv.default />);
+
+    const section = screen
+      .getByRole("heading", { level: 2, name: SEARCH_PAGE_TEXT.cv.answerTitle })
+      .closest("section");
+    const column = section?.querySelector("section");
+    if (column === null || column === undefined)
+      throw new Error("The answer has no column");
+    const lines = [...column.children].map((child) => child.textContent);
+    const l2 = lines.findIndex((line) => line?.startsWith("It doesn't look for names"));
+    expect(l2).toBeGreaterThan(-1);
+    expect(lines[l2 + 1]).toMatch(/^A CV that is only a scan/);
+    expect(lines).not.toContain(cvTermsLine(PRO_PLAN.name));
+  });
+});
+
+/**
+ * Feature 38's pages as *Page frames: feature 38* writes them, word for word,
+ * with billing on. Typed here and never read from the record, so a reworded
+ * claim fails until the frame in spec 0024 changes first (INV-1; for the G2
+ * sentence, AC-20). `ADOBE_CHECKED` alone is the record's: task 25 and the
+ * scope's re-check row move that month, and nothing else in the sentence.
+ */
+const FRAMES = Object.freeze({
+  cv: {
+    breadcrumb: "Guides / For recruiters",
+    headline: "Take contact details off a CV before it reaches a client",
+    lead: "In a CV, RedactNest looks for email addresses and phone numbers, as well as dates, card numbers, IBANs, Social Security numbers and National Insurance numbers, and lists each one it finds for you to tick.",
+    trio: [
+      [
+        "Nothing to upload",
+        "Your PDF is opened and changed on your own device, and no copy of it is sent to us or anyone else.",
+      ],
+      [
+        "You choose from a list",
+        "RedactNest lists the email addresses and phone numbers it finds in the CV for you to choose from. A tick at the start is only a suggestion.",
+      ],
+      [
+        "Checked before you download",
+        "Every page of the new file is checked. If the check fails, you get no file.",
+      ],
+    ],
+    answerTitle: "What to take off a CV before you send it",
+    answer: [
+      "Agencies often take a candidate's email address and phone number off a CV before sending it to a client, so the client comes back through the agency.",
+      "In RedactNest, the selectable text you tick is taken out of the page, then marked where it was.",
+      "It doesn't look for names, postal addresses or web links by itself.",
+      "For a blind CV, with Pro you can add the candidate's name as your own term, and RedactNest looks for it too.",
+      "A CV that is only a scan, with no selectable text, is not read, so its details can stay in the new file.",
+      "There is no way to pick a photo to remove, so take a photo out of the CV before you make the PDF.",
+    ],
+  },
+  "id-numbers": {
+    breadcrumb: "Guides / ID numbers",
+    headline: "Redact an SSN or National Insurance number in a PDF",
+    lead: "RedactNest looks for Social Security numbers and National Insurance numbers, as well as email addresses, phone numbers, dates, card numbers and IBANs in your PDF, and lists each one it finds for you to tick.",
+    trio: [
+      [
+        "Nothing to upload",
+        "Your PDF is opened and changed on your own device, and no copy of it is sent to us or anyone else.",
+      ],
+      [
+        "Removed, then marked",
+        "The selectable text you tick is taken out of the page first. Only after that is a black box drawn where it was.",
+      ],
+      [
+        "Checked before you download",
+        "Every page of the new file is checked. If the check fails, you get no file.",
+      ],
+    ],
+    answerTitle: "Before you share a payslip, tax form or HR letter",
+    answer: [
+      "Payslips, tax forms and HR letters often carry a Social Security or National Insurance number. A box drawn over it can leave the number in the file, where it can still be copied or found.",
+      "You choose which listed numbers to remove, and a tick at the start is only a suggestion.",
+      "Numbers that are only part of a picture, such as in a scan with no selectable text, are not read, so they can stay in the new file.",
+    ],
+  },
+  "without-acrobat": {
+    breadcrumb: "Guides / Without Acrobat",
+    headline: "Redact a PDF without Adobe Acrobat Pro",
+    lead: "RedactNest looks for email addresses, phone numbers, dates, card numbers, IBANs, Social Security numbers and National Insurance numbers in your PDF, and lists each one it finds for you to tick.",
+    trio: [
+      [
+        "You choose from a list",
+        "You choose which listed items to remove. A tick at the start is only a suggestion.",
+      ],
+      [
+        "Nothing to upload",
+        "Your PDF is opened and changed on your own device, and no copy of it is sent to us or anyone else.",
+      ],
+      [
+        "Checked before you download",
+        "Every page of the new file is checked. If the check fails, you get no file.",
+      ],
+    ],
+    answerTitle: "What you get, and what you don't",
+    answer: [
+      `As of ${ADOBE_CHECKED}, Adobe's plans put redaction in Acrobat Pro and Acrobat Studio, not Acrobat Standard, and Adobe's own FAQ lists redaction tools among what you gain by moving from Acrobat Standard to Acrobat Pro.`,
+      "In RedactNest, the selectable text you tick is taken out of the page, then marked where it was.",
+      "Words that are only part of a picture, such as a scan with no selectable text, are not read, and RedactNest doesn't look for names or postal addresses by itself. A desktop tool with text recognition can read a scan's words.",
+    ],
+  },
+} as const);
+
+/** covers: AC-18 to AC-20, AC-22, INV-1. Each frame's words, as a visitor reads them. */
+describe.each(["cv", "id-numbers", "without-acrobat"] as const)(
+  "%s's frame, word for word",
+  (kind) => {
+    const frame = FRAMES[kind];
+    const Page = ROUTES[kind].default;
+
+    it("opens on the frame's breadcrumb, headline and lead", () => {
+      render(<Page />);
+
+      expect(screen.getByTestId("search-eyebrow").closest("p")?.textContent).toBe(
+        frame.breadcrumb,
+      );
+      expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(frame.headline);
+      expect(within(content()).getByText(frame.lead)).toBeInTheDocument();
+    });
+
+    it("gives the frame's three cards, in order", () => {
+      render(<Page />);
+
+      const cards = within(screen.getByTestId("search-cards")).getAllByRole("listitem");
+      expect(
+        cards.map((card) => [
+          within(card).getByRole("heading", { level: 2 }).textContent,
+          card.querySelector("p")?.textContent,
+        ]),
+      ).toEqual(frame.trio);
+    });
+
+    it("answers in the frame's sentences, in order", () => {
+      render(<Page />);
+
+      const column = screen
+        .getByRole("heading", { level: 2, name: frame.answerTitle })
+        .closest("section")
+        ?.querySelector("section");
+      if (!column) throw new Error("The answer has no column");
+      expect([...column.children].map((part) => part.textContent)).toEqual(frame.answer);
+    });
+  },
+);
+
 describe("otherSearchPages", () => {
   /** covers: AC-3. The close links every other page, in footer order, never itself. */
   it.each(SEARCH_PAGES)("%s: lists every other page in SEARCH_PAGES order", (kind) => {
@@ -476,21 +825,61 @@ describe("otherSearchPages", () => {
 
 describe("the records", () => {
   /**
-   * covers: AC-3, row M4 (verify step 21). A lead that says what RedactNest
-   * looks for names exactly the detectors that exist, as the tool's coverage
-   * note does, so a detector added or dropped changes the page with it.
+   * covers: AC-19. Row L2 says RedactNest does not look for names, postal
+   * addresses or web links by itself, and each feature 38 lead names its
+   * page's kinds first. Both are true only of today's seven detectors. A new
+   * detector fails this pin first: reread every L2 line and each lead's
+   * first kinds before changing it, never after.
    */
-  it("name the detectors through lookedFor wherever a lead says what RedactNest looks for", () => {
+  it("pins the detectors the L2 lines and the leads were written against", () => {
+    expect(DETECTOR_KINDS).toEqual([
+      "email",
+      "phone",
+      "date",
+      "card",
+      "iban",
+      "us-ssn",
+      "uk-nino",
+    ]);
+  });
+
+  /**
+   * covers: AC-3, AC-21, row M4 (verify step 21). A lead that says what
+   * RedactNest looks for names exactly the detectors that exist, as the
+   * tool's coverage note does, so a detector added or dropped changes the
+   * page with it: through `lookedFor`, or through `lookedForFirst` with the
+   * page's own kinds first and its own place words.
+   */
+  it("name the detectors through lookedFor or lookedForFirst wherever a lead says what RedactNest looks for", () => {
     const naming = SEARCH_PAGES.filter((kind) =>
       SEARCH_PAGE_TEXT[kind].lead.includes("looks for"),
     );
 
-    expect(naming).toEqual(["redact-pdf", "remove-text"]);
+    expect(naming).toEqual(Object.keys(LEAD_DETECTORS));
     for (const kind of naming) {
-      expect(SEARCH_PAGE_TEXT[kind].lead).toContain(
-        `looks for ${lookedFor("conjunction")} in your PDF`,
-      );
+      expect(SEARCH_PAGE_TEXT[kind].lead).toContain(LEAD_DETECTORS[kind]);
     }
+  });
+
+  /**
+   * covers: AC-21, *Page frames: feature 38*. The trio bodies one page takes
+   * from another are the shared constants, never a copy.
+   */
+  it("give the CV page the shared trio bodies", () => {
+    const bodies = SEARCH_PAGE_TEXT.cv.features.map((feature) => feature.body);
+
+    expect(bodies[0]).toBe(NOTHING_TO_UPLOAD_BODY);
+    expect(bodies[2]).toBe(CHECKED_BODY);
+    expect(SEARCH_PAGE_TEXT["remove-text"].features[1]?.body).toBe(
+      NOTHING_TO_UPLOAD_BODY,
+    );
+  });
+
+  /** covers: *Page frames: feature 38*. `/redact-pdf-without-acrobat`'s trio, all shared. */
+  it("give /redact-pdf-without-acrobat the shared trio bodies", () => {
+    expect(
+      SEARCH_PAGE_TEXT["without-acrobat"].features.map((feature) => feature.body),
+    ).toEqual([CHOOSE_FROM_LIST_BODY, NOTHING_TO_UPLOAD_BODY, CHECKED_BODY]);
   });
 
   /** covers: AC-1. Each record's path is the route folder that serves it. */
@@ -519,9 +908,14 @@ describe("the records", () => {
     },
   );
 
-  /** covers: AC-3, AC-8. The frame puts the terms line and the figure on one page each. */
-  it("hold the terms line on remove-text alone and the figure on black-box alone", () => {
-    expect(SEARCH_PAGES.filter(hasTermsLine)).toEqual(["remove-text"]);
+  /**
+   * covers: AC-3, AC-8, AC-22. The frame puts a terms line on remove-text and
+   * the CV page, each its own, and the figure on black-box alone.
+   */
+  it("hold the terms lines on remove-text and cv alone and the figure on black-box alone", () => {
+    expect(SEARCH_PAGES.filter(hasTermsLine)).toEqual(["remove-text", "cv"]);
+    expect(termsLineOf("remove-text")).toBe(removeTextTermsLine(PRO_PLAN.name));
+    expect(termsLineOf("cv")).toBe(cvTermsLine(PRO_PLAN.name));
     expect(SEARCH_PAGES.filter((kind) => SEARCH_PAGE_TEXT[kind].figure !== null)).toEqual(
       ["black-box"],
     );

@@ -11,6 +11,7 @@ import {
   MARKETING_BANNED_PHRASES,
   phrasePattern,
 } from "../support/claim-phrases";
+import { namesPro } from "../support/plan-names";
 
 /**
  * `/llms.txt` (the marketing brief of 2026-11-28, item 2): the brief's words,
@@ -63,6 +64,9 @@ describe("the file's words", () => {
         "- [Redact a PDF without uploading it](https://redactnest.test/redact-pdf)",
         "- [Take text out of a PDF, not just cover it](https://redactnest.test/remove-text-from-pdf)",
         "- [A black box over text isn't redaction](https://redactnest.test/black-box-redaction)",
+        "- [Take contact details off a CV before it reaches a client](https://redactnest.test/remove-contact-details-from-cv)",
+        "- [Redact an SSN or National Insurance number in a PDF](https://redactnest.test/redact-id-numbers-in-pdf)",
+        "- [Redact a PDF without Adobe Acrobat Pro](https://redactnest.test/redact-pdf-without-acrobat)",
         "- [Privacy policy](https://redactnest.test/privacy)",
         "- [Terms of service](https://redactnest.test/terms)",
         "",
@@ -84,7 +88,8 @@ describe("the file's words", () => {
   it("says nothing about Pro and leaves Pricing out with billing off", () => {
     const text = llmsText(OFF);
 
-    expect(text).not.toMatch(/\bPro\b/);
+    // Adobe's plan names are not ours (spec 0024, AC-8, feature 38).
+    expect(namesPro(text)).toBe(false);
     expect(text).not.toContain("/pricing");
     expect(text).not.toContain("Polar");
     expect(text).not.toContain("custom terms");
@@ -92,6 +97,20 @@ describe("the file's words", () => {
       "- It does not look for names or postal addresses by itself.\n",
     );
     expect(text).toContain("- Free: up to 3 pages per document, no account needed.");
+  });
+
+  /**
+   * covers: spec 0024, AC-20, INV-6. The one fact about Adobe's plans (row
+   * G2) lives on its page alone: this file names the guide by its headline
+   * and states nothing about Adobe's plans, billing on or off.
+   */
+  it("states no fact about Adobe's plans", () => {
+    for (const input of [ON, OFF]) {
+      const text = llmsText(input);
+      expect(text).not.toContain("Acrobat Standard");
+      expect(text).not.toContain("Acrobat Studio");
+      expect(text).not.toMatch(/\bAs of\b/);
+    }
   });
 
   it("takes every cap from its input, never a literal", () => {
